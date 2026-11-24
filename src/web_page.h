@@ -1,0 +1,105 @@
+#pragma once
+static const char WEB_PAGE[] = R"rawliteral(<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Busanzeige</title>
+<style>
+:root{--red:#A0302C;--red-d:#7E2522;--ink:#1C1F22;--muted:#61676C;--bg:#EEF0EE;--card:#FFFFFF;--line:#C9CDC9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--red);color:#fff;padding:18px 20px}
+header h1{margin:0 auto;max-width:480px;font-size:1.6rem;font-weight:800;letter-spacing:-.01em}
+main{max-width:480px;margin:0 auto;padding:20px}
+h2{font-size:1.05rem;margin:28px 0 10px}
+input[type=search]{width:100%;font:inherit;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fff}
+input:focus-visible,button:focus-visible{outline:3px solid #2F6FB2;outline-offset:2px}
+.results{list-style:none;margin:6px 0 0;padding:0}
+.results button{width:100%;text-align:left;font:inherit;background:#fff;border:0;border-bottom:1px solid var(--bg);padding:11px 14px;cursor:pointer}
+.results button:hover{background:#F6F7F6}
+.results li:first-child button{border-radius:10px 10px 0 0}.results li:last-child button{border-radius:0 0 10px 10px;border:0}
+.note{color:var(--muted);font-size:.9rem;margin:8px 0 0}
+.stop{background:var(--card);border-radius:12px;padding:16px;margin-bottom:12px;border-left:6px solid var(--red)}
+.stop-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.stop-name{font-weight:700;font-size:1.1rem}
+.link{background:none;border:0;color:var(--muted);font:inherit;font-size:.9rem;text-decoration:underline;cursor:pointer;padding:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{font:700 1rem/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;min-width:48px;padding:10px 12px;border-radius:8px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.save{margin-top:24px;width:100%;font:700 1.05rem system-ui,sans-serif;padding:14px;border:0;border-radius:10px;background:var(--ink);color:#fff;cursor:pointer}
+.save:disabled{opacity:.5;cursor:default}
+.status{min-height:1.5em;margin-top:10px;font-weight:600}
+.status.err{color:var(--red)}
+.empty{color:var(--muted);background:var(--card);border-radius:12px;padding:16px}
+@media (prefers-reduced-motion:no-preference){.chip{transition:background .12s,border-color .12s}}
+</style></head>
+<body>
+<header><h1>Busanzeige</h1></header>
+<main>
+<h2>Haltestelle hinzufügen</h2>
+<input type="search" id="q" placeholder="z. B. Dreiecksplatz" autocomplete="off" aria-label="Haltestelle suchen">
+<ul class="results" id="results"></ul>
+<p class="note" id="searchNote"></p>
+
+<h2>Angezeigte Haltestellen</h2>
+<div id="stops"></div>
+<button class="save" id="save">Speichern</button>
+<div class="status" id="status" role="status"></div>
+</main>
+<script>
+const MAX=4;let stops=[];const linesOf={};
+const $=id=>document.getElementById(id);
+function el(tag,props,...kids){const e=document.createElement(tag);Object.assign(e,props||{});kids.forEach(k=>e.append(k));return e}
+function setStatus(t,err){const s=$('status');s.textContent=t;s.className='status'+(err?' err':'')}
+
+async function loadLines(s){
+  try{const r=await fetch('/api/lines?lid='+encodeURIComponent(s.lid));if(!r.ok)throw 0;linesOf[s.lid]=await r.json()}
+  catch(e){linesOf[s.lid]=null}
+  render();
+}
+function render(){
+  const box=$('stops');box.replaceChildren();
+  if(!stops.length){box.append(el('p',{className:'empty',textContent:'Noch keine Haltestelle. Suche oben nach einer Haltestelle in Kiel.'}))}
+  stops.forEach((s,i)=>{
+    const known=linesOf[s.lid];
+    const all=[...new Set([...(known||[]),...s.lines])].sort((a,b)=>(parseInt(a)||1e9)-(parseInt(b)||1e9)||a.localeCompare(b));
+    const chips=el('div',{className:'chips'});
+    all.forEach(l=>{const on=s.lines.includes(l);
+      chips.append(el('button',{className:'chip',textContent:l,ariaPressed:String(on),onclick(){s.lines=on?s.lines.filter(x=>x!==l):[...s.lines,l];render()}}))});
+    const note=known===undefined?'Linien werden geladen …':known===null?'Linien konnten nicht geladen werden.':
+      s.lines.length?'':'Keine Linie ausgewählt: alle Linien werden angezeigt.';
+    box.append(el('section',{className:'stop'},
+      el('div',{className:'stop-head'},el('span',{className:'stop-name',textContent:s.name}),
+        el('button',{className:'link',textContent:'Entfernen',onclick(){stops.splice(i,1);render()}})),
+      chips,el('p',{className:'note',textContent:note})));
+  });
+  $('q').disabled=stops.length>=MAX;
+  $('searchNote').textContent=stops.length>=MAX?'Höchstens 4 Haltestellen. Entferne eine, um eine neue hinzuzufügen.':'';
+}
+
+let timer;
+$('q').addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(search,300)});
+async function search(){
+  const q=$('q').value.trim(),ul=$('results');ul.replaceChildren();
+  if(q.length<2)return;
+  try{const r=await fetch('/api/search?q='+encodeURIComponent(q));if(!r.ok)throw 0;
+    const list=await r.json();
+    if(!list.length)$('searchNote').textContent='Keine Haltestelle gefunden.';
+    else $('searchNote').textContent='';
+    list.forEach(h=>ul.append(el('li',{},el('button',{textContent:h.name,onclick(){
+      if(stops.some(s=>s.lid===h.lid)||stops.length>=MAX)return;
+      const s={lid:h.lid,name:h.name,lines:[]};stops.push(s);ul.replaceChildren();$('q').value='';render();loadLines(s)}}))));
+  }catch(e){$('searchNote').textContent='Suche nicht möglich: NAH.SH antwortet gerade nicht.'}
+}
+
+$('save').onclick=async()=>{
+  $('save').disabled=true;setStatus('');
+  try{const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stops})});
+    if(!r.ok)throw 0;setStatus('Gespeichert. Die Anzeige aktualisiert sich gleich.')}
+  catch(e){setStatus('Speichern fehlgeschlagen. Ist die Busanzeige noch im WLAN?',true)}
+  $('save').disabled=false;
+};
+
+(async()=>{try{const r=await fetch('/api/settings');stops=(await r.json()).stops||[]}catch(e){}
+  render();stops.forEach(loadLines)})();
+</script>
+</body></html>)rawliteral";

@@ -1,0 +1,69 @@
+#include "web.h"
+#include <WebServer.h>
+#include "hafas.h"
+#include "store.h"
+#include "web_page.h"
+
+static WebServer server(80);
+static Settings* live;
+static volatile bool* refresh;
+
+static void sendJson(int code, JsonDocument& doc) {
+  String out;
+  serializeJson(doc, out);
+  server.send(code, "application/json", out);
+}
+
+static void handleGetSettings() {
+  static char buf[1024];
+  settingsToJson(*live, buf, sizeof buf);
+  server.send(200, "application/json", buf);
+}
+
+static void handlePostSettings() {
+  Settings s;
+  if (!settingsFromJson(server.arg("plain").c_str(), s)) return server.send(400, "application/json", "{\"ok\":false}");
+  if (!saveSettings(s)) return server.send(500, "application/json", "{\"ok\":false}");
+  *live = s;
+  *refresh = true;
+  server.send(200, "application/json", "{\"ok\":true}");
+}
+
+static void handleSearch() {
+  JsonDocument out;
+  String q = server.arg("q");
+  if (q.length() < 2) {
+    out.to<JsonArray>();
+    return sendJson(200, out);
+  }
+  if (hafasSearch(q.c_str(), out) < 0) return server.send(502, "application/json", "[]");
+  sendJson(200, out);
+}
+
+static void handleLines() {
+  static Departure deps[20];
+  String lid = server.arg("lid");
+  if (lid.isEmpty()) return server.send(400, "application/json", "[]");
+  int n = hafasStationBoard(lid.c_str(), "", deps, 20);
+  if (n < 0) return server.send(502, "application/json", "[]");
+  char lines[20][8];
+  int u = uniqueLines(deps, n, lines, 20);
+  JsonDocument out;
+  JsonArray a = out.to<JsonArray>();
+  for (int i = 0; i < u; i++) a.add(lines[i]);
+  sendJson(200, out);
+}
+
+void webBegin(Settings& s, volatile bool& refreshNow) {
+  live = &s;
+  refresh = &refreshNow;
+  server.on("/", HTTP_GET, [] { server.send_P(200, "text/html; charset=utf-8", WEB_PAGE); });
+  server.on("/api/settings", HTTP_GET, handleGetSettings);
+  server.on("/api/settings", HTTP_POST, handlePostSettings);
+  server.on("/api/search", HTTP_GET, handleSearch);
+  server.on("/api/lines", HTTP_GET, handleLines);
+  server.onNotFound([] { server.send(404, "text/plain", "Nicht gefunden"); });
+  server.begin();
+}
+
+void webLoop() { server.handleClient(); }

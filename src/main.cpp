@@ -5,6 +5,7 @@
 #include "hafas.h"
 #include "store.h"
 #include "touch.h"
+#include "web.h"
 #include "wifisetup.h"
 
 constexpr uint32_t REFRESH_MS = 30000, INFO_MS = 5000, CONNECT_MS = 15000;
@@ -77,6 +78,8 @@ static void enterBoard() {
     configTzTime("CET-1CEST,M3.5.0,M10.5.0/3", "pool.ntp.org");
     ntpStarted = true;
   }
+  static bool webStarted = false;
+  if (!webStarted) webBegin(settings, refreshNow), webStarted = true;
   refreshNow = true;
   showBoard();
 }
@@ -101,6 +104,7 @@ void setup() {
 
 void loop() {
   int x, y;
+  webLoop();
   if (state == State::WIFI_SETUP) {
     if (wifiSetupLoop()) enterBoard();
     return;
