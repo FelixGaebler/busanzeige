@@ -1,0 +1,96 @@
+#include <unity.h>
+#include <cstring>
+#include <string>
+#include "settings.h"
+
+void setUp() {}
+void tearDown() {}
+
+static char buf[4096];
+
+void test_roundtrip() {
+  Settings s{};
+  s.count = 2;
+  strcpy(s.stops[0].lid, "A=1@O=Kiel Dreiecksplatz@L=9049014@");
+  strcpy(s.stops[0].name, "Kiel Dreiecksplatz");
+  strcpy(s.stops[0].lines, "81,62");
+  strcpy(s.stops[1].lid, "A=1@O=Kiel Reventloubrücke@");
+  strcpy(s.stops[1].name, "Reventloubrücke");
+  TEST_ASSERT_TRUE(settingsToJson(s, buf, sizeof buf) > 0);
+  Settings r{};
+  TEST_ASSERT_TRUE(settingsFromJson(buf, r));
+  TEST_ASSERT_EQUAL(2, r.count);
+  TEST_ASSERT_EQUAL_STRING(s.stops[0].lid, r.stops[0].lid);
+  TEST_ASSERT_EQUAL_STRING("Kiel Dreiecksplatz", r.stops[0].name);
+  TEST_ASSERT_EQUAL_STRING("81,62", r.stops[0].lines);
+  TEST_ASSERT_EQUAL_STRING("Reventloubrücke", r.stops[1].name);
+}
+void test_emptyLines() {
+  Settings s{};
+  s.count = 1;
+  strcpy(s.stops[0].lid, "x");
+  settingsToJson(s, buf, sizeof buf);
+  TEST_ASSERT_NOT_NULL(strstr(buf, "\"lines\":[]"));
+  Settings r{};
+  TEST_ASSERT_TRUE(settingsFromJson(R"({"stops":[{"lid":"x","name":"n","lines":[]}]})", r));
+  TEST_ASSERT_EQUAL_STRING("", r.stops[0].lines);
+}
+void test_maxStops() {
+  std::string j = "{\"stops\":[";
+  for (int i = 0; i < 6; i++) j += std::string(i ? "," : "") + "{\"lid\":\"l" + std::to_string(i) + "\",\"name\":\"n\",\"lines\":[]}";
+  j += "]}";
+  Settings r{};
+  TEST_ASSERT_TRUE(settingsFromJson(j.c_str(), r));
+  TEST_ASSERT_EQUAL(MAX_STOPS, r.count);
+}
+void test_truncate() {
+  std::string j = "{\"stops\":[{\"lid\":\"" + std::string(300, 'L') + "\",\"name\":\"" + std::string(200, 'N') + "\",\"lines\":[]}]}";
+  Settings r{};
+  TEST_ASSERT_TRUE(settingsFromJson(j.c_str(), r));
+  TEST_ASSERT_TRUE(strlen(r.stops[0].name) <= 47);
+  TEST_ASSERT_TRUE(strlen(r.stops[0].lid) <= 127);
+}
+void test_tooManyLines() {
+  std::string j = "{\"stops\":[{\"lid\":\"x\",\"name\":\"n\",\"lines\":[";
+  for (int i = 0; i < 30; i++) j += std::string(i ? "," : "") + "\"" + std::to_string(100 + i) + "\"";
+  j += "]}]}";
+  Settings r{};
+  TEST_ASSERT_TRUE(settingsFromJson(j.c_str(), r));
+  const char* l = r.stops[0].lines;
+  size_t n = strlen(l);
+  TEST_ASSERT_TRUE(n <= 63 && n > 0);
+  TEST_ASSERT_NOT_EQUAL(',', l[n - 1]);
+  TEST_ASSERT_EQUAL(0, (n + 1) % 4);  // only whole 3-digit entries "100,101,..."
+}
+void test_brokenJson() {
+  Settings r{};
+  r.count = 3;
+  TEST_ASSERT_FALSE(settingsFromJson("{oops", r));
+  TEST_ASSERT_EQUAL(3, r.count);
+}
+void test_missingLid() {
+  Settings r{};
+  TEST_ASSERT_TRUE(settingsFromJson(R"({"stops":[{"name":"a"},{"lid":"b","name":"b"}]})", r));
+  TEST_ASSERT_EQUAL(1, r.count);
+  TEST_ASSERT_EQUAL_STRING("b", r.stops[0].lid);
+}
+void test_utf8Truncate() {
+  std::string name = std::string(46, 'a') + "ü";  // ü would straddle byte 47
+  std::string j = "{\"stops\":[{\"lid\":\"x\",\"name\":\"" + name + "\"}]}";
+  Settings r{};
+  TEST_ASSERT_TRUE(settingsFromJson(j.c_str(), r));
+  TEST_ASSERT_EQUAL(46, strlen(r.stops[0].name));
+}
+
+int main() {
+  UNITY_BEGIN();
+  RUN_TEST(test_roundtrip);
+  RUN_TEST(test_emptyLines);
+  RUN_TEST(test_maxStops);
+  RUN_TEST(test_truncate);
+  RUN_TEST(test_tooManyLines);
+  RUN_TEST(test_brokenJson);
+  RUN_TEST(test_missingLid);
+  RUN_TEST(test_utf8Truncate);
+  return UNITY_END();
+}
