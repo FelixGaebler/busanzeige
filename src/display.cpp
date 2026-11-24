@@ -11,7 +11,7 @@ static const uint8_t* F_REG = u8g2_font_helvR14_tf;
 static const uint8_t* F_SMALL = u8g2_font_helvR10_tf;
 
 constexpr int HEAD_H = 35, COLS_Y = 35, COLS_H = 22, ROW_Y = 57, ROW_H = 36, ROWS = 5;
-constexpr int X_LINE = 8, X_DEST = 56, X_DEST_END = 250, X_MIN_R = 312;
+constexpr int X_LINE = 8, X_DEST = 56, X_MIN_R = 312;
 
 void displayBegin() {
   tft.init();
@@ -19,6 +19,8 @@ void displayBegin() {
   tft.fillScreen(C_ROW1);
   u8f.begin(tft);
   u8f.setFontMode(1);  // transparent background
+  ledcSetup(0, 5000, 8);  // backlight PWM on TFT_BL
+  ledcAttachPin(TFT_BL, 0);
   row.setColorDepth(16);
   row.createSprite(320, ROW_H);
 }
@@ -26,6 +28,7 @@ void displayBegin() {
 void textAt(TFT_eSPI& g, int x, int y, const uint8_t* font, uint16_t fg, const char* s, bool right) {
   u8f.begin(g);
   u8f.setFont(font);
+  u8f.setFontMode(1);  // setFont() resets to solid mode (black glyph boxes), so set it after
   u8f.setForegroundColor(fg);
   if (right) x -= u8f.getUTF8Width(s);
   u8f.setCursor(x, y);
@@ -45,29 +48,37 @@ static void drawRow(int i, const Departure* d, long nowMin) {
   row.fillSprite(i % 2 ? C_ROW2 : C_ROW1);
   if (d) {
     const int base = 25;
-    textAt(row, X_LINE, base, F_BOLD, C_TEXT, d->line);
+    // right block first (minutes + delay marker), so the destination can stop before it
+    char mins[12], mark[8] = "";
+    uint16_t minColor = C_LATE;
+    if (d->cancelled) {
+      strcpy(mins, "fällt aus");
+    } else {
+      long m = effectiveMin(*d) - nowMin;
+      if (m <= 0) strcpy(mins, "jetzt");
+      else snprintf(mins, sizeof mins, "%ld", m);
+      minColor = d->realMin < 0 ? C_GREY : C_TEXT;
+      if (delayMin(*d) > 0) snprintf(mark, sizeof mark, "+%d", delayMin(*d));
+    }
+    u8f.setFont(F_BOLD);
+    int left = X_MIN_R - u8f.getUTF8Width(mins);
+    textAt(row, X_MIN_R, base, F_BOLD, minColor, mins, true);
+    if (*mark) {
+      u8f.setFont(F_SMALL);
+      int mw = u8f.getUTF8Width(mark);
+      textAt(row, left - 6, base, F_SMALL, C_LATE, mark, true);
+      left -= 6 + mw;
+    }
+    char line[sizeof d->line];
+    strcpy(line, d->line);
+    u8f.setFont(F_BOLD);
+    fitText(line, X_DEST - X_LINE - 4);
+    textAt(row, X_LINE, base, F_BOLD, C_TEXT, line);
     char dest[sizeof d->dest];
     strcpy(dest, d->dest);
     u8f.setFont(F_REG);
-    fitText(dest, X_DEST_END - X_DEST);
+    fitText(dest, left - 10 - X_DEST);
     textAt(row, X_DEST, base, F_REG, C_TEXT, dest);
-    if (d->cancelled) {
-      textAt(row, X_MIN_R, base, F_BOLD, C_LATE, "fällt aus", true);
-    } else {
-      long m = effectiveMin(*d) - nowMin;
-      char buf[8];
-      if (m <= 0) strcpy(buf, "jetzt");
-      else snprintf(buf, sizeof buf, "%ld", m);
-      textAt(row, X_MIN_R, base, F_BOLD, d->realMin < 0 ? C_GREY : C_TEXT, buf, true);
-      int delay = delayMin(*d);
-      if (delay > 0) {
-        u8f.setFont(F_BOLD);
-        int w = u8f.getUTF8Width(buf);
-        char db[8];
-        snprintf(db, sizeof db, "+%d", delay);
-        textAt(row, X_MIN_R - w - 6, base, F_SMALL, C_LATE, db, true);
-      }
-    }
   }
   row.pushSprite(0, ROW_Y + i * ROW_H);
   u8f.begin(tft);
@@ -88,13 +99,21 @@ void drawBoard(const Departure* d, int n, long nowMin, const char* clock, BoardS
   textAt(tft, X_MIN_R, COLS_Y + 16, F_SMALL, C_GREY, "Min", true);
   if (n <= 0) {
     for (int i = 0; i < ROWS; i++) drawRow(i, nullptr, nowMin);
-    textAt(tft, 160 - 50, ROW_Y + 2 * ROW_H + 24, F_REG, C_GREY, "Keine Daten");
+    const char* msg = st == BoardStatus::NO_DATA ? "Keine Daten" : "Keine Abfahrten";
+    u8f.setFont(F_REG);
+    textAt(tft, 160 - u8f.getUTF8Width(msg) / 2, ROW_Y + 2 * ROW_H + 24, F_REG, C_GREY, msg);
     return;
   }
   for (int i = 0; i < ROWS; i++) drawRow(i, i < n ? &d[i] : nullptr, nowMin);
 }
 
-constexpr int BTN_X = 80, BTN_Y = 180, BTN_W = 160, BTN_H = 40;
+constexpr int BTN_X = 80, BTN_Y = 196, BTN_W = 160, BTN_H = 38;
+constexpr int BR_Y = 146, BR_H = 40, BR_MINUS_X = 130, BR_PLUS_X = 262, BR_W = 50;
+
+void setBacklight(int level) {
+  static const uint8_t duty[BRIGHT_LEVELS] = {12, 40, 90, 160, 255};
+  ledcWrite(0, duty[constrain(level, 1, BRIGHT_LEVELS) - 1]);
+}
 
 void button(int x, int y, int w, int h, const char* label, bool primary) {
   tft.fillRoundRect(x, y, w, h, 8, primary ? C_RED : C_HEAD);
@@ -103,7 +122,14 @@ void button(int x, int y, int w, int h, const char* label, bool primary) {
   textAt(tft, x + (w - tw) / 2, y + h / 2 + 7, F_BOLD, primary ? C_WHITE : C_TEXT, label);
 }
 
-void drawInfo(const char* ip, const char* ssid) {
+void drawBrightness(int level) {
+  int x0 = BR_MINUS_X + BR_W + 8, w = BR_PLUS_X - 8 - x0, seg = w / BRIGHT_LEVELS;
+  tft.fillRect(x0, BR_Y, w, BR_H, C_ROW1);
+  for (int i = 0; i < BRIGHT_LEVELS; i++)
+    tft.fillRoundRect(x0 + i * seg + 1, BR_Y + 14, seg - 2, 12, 3, i < level ? C_RED : C_HEAD);
+}
+
+void drawInfo(const char* ip, const char* ssid, int level) {
   tft.fillScreen(C_ROW1);
   tft.fillRect(0, 0, 320, HEAD_H, C_RED);
   textAt(tft, 10, 26, F_TITLE, C_WHITE, "Info");
@@ -111,12 +137,27 @@ void drawInfo(const char* ip, const char* ssid) {
   char url[40];
   snprintf(url, sizeof url, "http://%s/", ip);
   textAt(tft, 16, 98, F_TITLE, C_TEXT, url);
-  textAt(tft, 16, 130, F_SMALL, C_GREY, "WLAN:");
-  textAt(tft, 16, 154, F_BOLD, C_TEXT, ssid);
+  textAt(tft, 16, 128, F_SMALL, C_GREY, "WLAN:");
+  char net[33];
+  copyStr(net, ssid, sizeof net);
+  u8f.setFont(F_BOLD);
+  fitText(net, 250);
+  textAt(tft, 60, 129, F_BOLD, C_TEXT, net);
+  textAt(tft, 16, BR_Y + 26, F_REG, C_TEXT, "Helligkeit");
+  button(BR_MINUS_X, BR_Y, BR_W, BR_H, "-", false);
+  button(BR_PLUS_X, BR_Y, BR_W, BR_H, "+", false);
+  drawBrightness(level);
   button(BTN_X, BTN_Y, BTN_W, BTN_H, "WLAN ändern", false);
 }
 
-bool infoWifiButtonHit(int x, int y) { return x >= BTN_X && x < BTN_X + BTN_W && y >= BTN_Y && y < BTN_Y + BTN_H; }
+InfoHit infoHit(int x, int y) {
+  if (y >= BTN_Y && y < BTN_Y + BTN_H && x >= BTN_X && x < BTN_X + BTN_W) return InfoHit::WIFI;
+  if (y >= BR_Y - 6 && y < BR_Y + BR_H + 6) {  // a little slack: resistive touch is imprecise
+    if (x >= BR_MINUS_X - 10 && x < BR_MINUS_X + BR_W + 6) return InfoHit::DIMMER;
+    if (x >= BR_PLUS_X - 6) return InfoHit::BRIGHTER;
+  }
+  return InfoHit::NONE;
+}
 
 void drawMessage(const char* title, const char* text) {
   tft.fillScreen(C_ROW1);

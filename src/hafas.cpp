@@ -23,6 +23,8 @@ static bool post(JsonDocument& req, JsonDocument& filter, JsonDocument& doc) {
   WiFiClientSecure tls;
   tls.setInsecure();  // public data; avoids bricking on certificate rotation
   HTTPClient http;
+  tls.setHandshakeTimeout(8);  // core default is 120 s: would freeze the display
+  http.setConnectTimeout(5000);
   http.setTimeout(8000);
   http.useHTTP10(true);  // no chunked encoding, so we can parse straight from the stream
   if (!http.begin(tls, ENDPOINT)) return false;
@@ -49,7 +51,7 @@ int hafasStationBoard(const char* lid, const char* csv, Departure* out, int max)
   r["meth"] = "StationBoard";
   r["req"]["type"] = "DEP";
   r["req"]["stbLoc"]["lid"] = lid;
-  r["req"]["maxJny"] = 20;
+  r["req"]["maxJny"] = 60;  // line filter is applied on-device; 20 covered only ~15 min at busy stops
   r["req"]["dur"] = 90;
   stationBoardFilter(filter);
   if (!post(req, filter, doc)) return -1;

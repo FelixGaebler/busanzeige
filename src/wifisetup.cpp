@@ -21,6 +21,8 @@ static char pass[64];
 static KbPage kbPage = KbPage::LOWER;
 static uint32_t lastRetry = 0;
 static char savedSsid[33];
+static bool manualMode = false;
+constexpr int BACK_X = 110, BACK_W = 100;
 
 static Preferences prefs;
 
@@ -64,15 +66,18 @@ static void drawList() {
   if (pages > 1) {
     button(8, WS_NAV_Y, 80, WS_NAV_H, "<", false);
     button(232, WS_NAV_Y, 80, WS_NAV_H, ">", false);
-    char p[12];
-    snprintf(p, sizeof p, "%d/%d", listPage + 1, pages);
-    textAt(tft, 145, WS_NAV_Y + 22, u8g2_font_helvR10_tf, C_GREY, p);
   }
+  if (manualMode) button(BACK_X, WS_NAV_Y, BACK_W, WS_NAV_H, "Zurück", false);
 }
 
 static void scan() {
   drawMessage("WLAN wählen", "Suche Netzwerke ...");
   int n = WiFi.scanNetworks();  // sorted by signal strength
+  if (n < 0) {  // scan fails while the STA is still trying to (re)connect
+    WiFi.disconnect();
+    delay(200);
+    n = WiFi.scanNetworks();
+  }
   netCount = 0;
   for (int i = 0; i < n && netCount < WS_MAX_NETS; i++) {
     String s = WiFi.SSID(i);
@@ -148,26 +153,29 @@ static bool connect(const char* ssid, const char* pw) {
   return false;
 }
 
-void wifiSetupStart() {
+void wifiSetupStart(bool manual) {
+  manualMode = manual;
   WiFi.mode(WIFI_STA);
   screen = LIST;
   lastRetry = millis();
   scan();
 }
 
-bool wifiSetupLoop() {
-  if (screen == LIST && WiFi.status() == WL_CONNECTED) return true;  // background retry of saved network worked
-  if (screen == LIST && millis() - lastRetry > RETRY_MS && wifiHasSaved()) {
+int wifiSetupLoop() {
+  if (!manualMode && screen == LIST && WiFi.status() == WL_CONNECTED) return SETUP_CONNECTED;  // background retry worked
+  if (!manualMode && screen == LIST && millis() - lastRetry > RETRY_MS && wifiHasSaved()) {
     lastRetry = millis();
     wifiConnectSaved();
   }
   int x, y;
-  if (!touchGet(x, y)) return false;
+  if (!touchGet(x, y)) return SETUP_NONE;
 
   if (screen == LIST) {
     int pages = (netCount + WS_PER_PAGE - 1) / WS_PER_PAGE;
     if (y < 36 && x > 230) {
       scan();
+    } else if (manualMode && y >= WS_NAV_Y && x >= BACK_X && x < BACK_X + BACK_W) {
+      return SETUP_BACK;
     } else if (y >= WS_NAV_Y && pages > 1) {
       if (x < 100 && listPage > 0) listPage--, drawList();
       if (x > 220 && listPage < pages - 1) listPage++, drawList();
@@ -176,7 +184,7 @@ bool wifiSetupLoop() {
       if (idx < netCount) {
         chosen = idx;
         if (nets[idx].open) {
-          if (connect(nets[idx].ssid, "")) return true;
+          if (connect(nets[idx].ssid, "")) return SETUP_CONNECTED;
           drawList();
         } else {
           pass[0] = 0;
@@ -186,24 +194,24 @@ bool wifiSetupLoop() {
         }
       }
     }
-    return false;
+    return SETUP_NONE;
   }
 
   int k = keyAt(kbPage, x, y);
   size_t len = strlen(pass);
   switch (k) {
-    case KEY_NONE: return false;
+    case KEY_NONE: return SETUP_NONE;
     case KEY_SHIFT:
       kbPage = kbPage == KbPage::LOWER     ? KbPage::UPPER
                : kbPage == KbPage::UPPER   ? KbPage::LOWER
                : kbPage == KbPage::SYMBOLS ? KbPage::SYMBOLS2
                                            : KbPage::SYMBOLS;
       drawKeyboard();
-      return false;
+      return SETUP_NONE;
     case KEY_PAGE:
       kbPage = (kbPage == KbPage::LOWER || kbPage == KbPage::UPPER) ? KbPage::SYMBOLS : KbPage::LOWER;
       drawKeyboard();
-      return false;
+      return SETUP_NONE;
     case KEY_BACKSPACE:
       if (len) pass[len - 1] = 0;
       break;
@@ -211,16 +219,16 @@ bool wifiSetupLoop() {
       screen = LIST;
       lastRetry = millis();
       drawList();
-      return false;
+      return SETUP_NONE;
     case KEY_OK:
-      if (connect(nets[chosen].ssid, pass)) return true;
+      if (connect(nets[chosen].ssid, pass)) return SETUP_CONNECTED;
       screen = LIST;
       lastRetry = millis();
       drawList();
-      return false;
+      return SETUP_NONE;
     default:
       if (len < sizeof pass - 1) pass[len] = char(k), pass[len + 1] = 0;
   }
   drawPasswordField();
-  return false;
+  return SETUP_NONE;
 }

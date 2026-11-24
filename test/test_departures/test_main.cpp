@@ -134,7 +134,7 @@ void test_uniqueLines() {
   loadFixture();
   Departure out[20];
   int n = parseStationBoard(doc, "", out, 20);
-  char lines[20][8];
+  char lines[20][LINE_LEN];
   int u = uniqueLines(out, n, lines, 20);
   TEST_ASSERT_TRUE(u >= 6);
   std::set<std::string> seen;
@@ -147,8 +147,35 @@ void test_uniqueLines() {
   TEST_ASSERT_TRUE(i11 >= 0 && i62 > i11);
 }
 
+void test_parse_longLineName() {
+  Departure out[2];
+  loadJson(R"({"svcResL":[{"err":"OK","res":{"common":{"prodL":[{"name":"SEV RB73"},{"name":"SEVRE70X"}]},"jnyL":[
+    {"prodX":0,"dirTxt":"A","date":"20261124","stbStop":{"dTimeS":"120000"}},
+    {"prodX":1,"dirTxt":"B","date":"20261124","stbStop":{"dTimeS":"121000"}}]}}]})");
+  TEST_ASSERT_EQUAL(2, parseStationBoard(doc, "", out, 2));
+  TEST_ASSERT_EQUAL_STRING("SEV RB73", out[0].line);
+  TEST_ASSERT_EQUAL_STRING("SEVRE70X", out[1].line);
+  TEST_ASSERT_EQUAL(1, parseStationBoard(doc, "SEV RB73", out, 2));
+}
+void test_merge_keepsPerStop() {
+  Departure a[2]{}, b[1]{};
+  a[0].planMin = 10; a[0].realMin = -1;
+  a[1].planMin = 30; a[1].realMin = -1;
+  b[0].planMin = 20; b[0].realMin = 25;
+  const Departure* lists[2] = {a, b};
+  int counts[2] = {2, 1};
+  Departure out[3];
+  TEST_ASSERT_EQUAL(3, mergeDepartures(lists, counts, 2, out, 3));
+  TEST_ASSERT_EQUAL(10, effectiveMin(out[0]));
+  TEST_ASSERT_EQUAL(25, effectiveMin(out[1]));
+  TEST_ASSERT_EQUAL(30, effectiveMin(out[2]));
+  TEST_ASSERT_EQUAL(2, mergeDepartures(lists, counts, 2, out, 2));
+}
+
 int main() {
   UNITY_BEGIN();
+  RUN_TEST(test_parse_longLineName);
+  RUN_TEST(test_merge_keepsPerStop);
   RUN_TEST(test_localMinutes_epoch);
   RUN_TEST(test_localMinutes_leap);
   RUN_TEST(test_hafas_plain);

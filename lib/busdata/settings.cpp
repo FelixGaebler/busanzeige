@@ -31,7 +31,7 @@ bool settingsFromJson(const char* json, Settings& out) {
     copyStr(st.name, o["name"] | "", sizeof st.name);
     size_t used = 0;
     for (const char* l : o["lines"].as<JsonArray>()) {
-      if (!l || !*l || strchr(l, ',')) continue;
+      if (!l || !*l || strchr(l, ',') || strlen(l) >= size_t(LINE_LEN)) continue;  // could never match a line
       size_t need = strlen(l) + (used ? 1 : 0);
       if (used + need >= sizeof st.lines) break;  // keep only whole entries
       if (used) st.lines[used++] = ',';

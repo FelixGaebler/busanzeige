@@ -16,8 +16,12 @@ constexpr uint16_t C_RED = rgb(0xA0, 0x30, 0x2C), C_ROW1 = rgb(0xF3, 0xEE, 0xE3)
 
 void displayBegin();
 void drawBoard(const Departure* d, int n, long nowMin, const char* clockHHMM, BoardStatus st);
-void drawInfo(const char* ip, const char* ssid);
-bool infoWifiButtonHit(int x, int y);
+constexpr int BRIGHT_LEVELS = 5;
+void setBacklight(int level);  // 1..BRIGHT_LEVELS
+void drawInfo(const char* ip, const char* ssid, int level);
+void drawBrightness(int level);  // redraws only the level indicator
+enum class InfoHit { NONE, WIFI, DIMMER, BRIGHTER };
+InfoHit infoHit(int x, int y);
 void drawMessage(const char* title, const char* text);
 // small helpers shared with the wifi setup screens
 void textAt(TFT_eSPI& g, int x, int y, const uint8_t* font, uint16_t fg, const char* s, bool right = false);

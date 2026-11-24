@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <Preferences.h>
 #include <WiFi.h>
 #include <time.h>
 #include "display.h"
@@ -15,13 +16,33 @@ enum class State { WIFI_SETUP, BOARD, INFO };
 static State state;
 static Settings settings;
 volatile bool refreshNow = true;
+static volatile bool settingsChanged = false;
 
+static Departure perStop[MAX_STOPS][PER_STOP];  // last good result per stop
+static int perStopCount[MAX_STOPS];
+static bool perStopOk[MAX_STOPS];
 static Departure all[MAX_STOPS * PER_STOP];
 static int allCount = 0;
 static bool everFetched = false, lastFetchOk = false;
-static uint32_t lastFetch = 0, infoUntil = 0;
+static uint32_t lastFetch = 0, infoStart = 0, offlineSince = 0, lastReconnect = 0;
 static long drawnMinute = -1;
 static bool ntpStarted = false;
+static int brightness = BRIGHT_LEVELS;
+
+static void loadBrightness() {
+  Preferences p;
+  p.begin("disp", true);
+  brightness = constrain(p.getInt("lvl", BRIGHT_LEVELS), 1, BRIGHT_LEVELS);
+  p.end();
+  setBacklight(brightness);
+}
+
+static void saveBrightness() {
+  Preferences p;
+  p.begin("disp", false);
+  p.putInt("lvl", brightness);
+  p.end();
+}
 
 static bool clockReady() { return time(nullptr) > 1735689600; }  // >= 2025
 
@@ -34,21 +55,35 @@ static long nowMinutes(char* hhmm) {
 }
 
 static void fetch() {
-  static Departure buf[MAX_STOPS * PER_STOP];  // 5 KB: keep off the 8 KB loop stack
-  int n = 0;
-  bool anyOk = false;
+  static Departure buf[PER_STOP];  // static: keep off the 8 KB loop stack
+  bool allOk = true;
   for (int i = 0; i < settings.count; i++) {
-    int got = hafasStationBoard(settings.stops[i].lid, settings.stops[i].lines, buf + n, PER_STOP);
-    if (got >= 0) anyOk = true, n += got;
+    uint32_t t = millis();
+    int got = hafasStationBoard(settings.stops[i].lid, settings.stops[i].lines, buf, PER_STOP);
+    Serial.printf("stop %d: %d in %u ms\n", i, got, unsigned(millis() - t));
+    webLoop();  // keep the web UI responsive between slow requests
+    if (got < 0) {
+      allOk = false;  // keep that stop's previous departures
+      continue;
+    }
+    memcpy(perStop[i], buf, sizeof(Departure) * got);
+    perStopCount[i] = got;
+    perStopOk[i] = true;
   }
-  lastFetchOk = anyOk;
-  if (anyOk) {
-    sortDepartures(buf, n);
-    memcpy(all, buf, sizeof(Departure) * n);
-    allCount = n;
-    everFetched = true;
-  }
-  Serial.printf("fetch ok=%d n=%d heap=%u\n", anyOk, n, ESP.getFreeHeap());
+  const Departure* lists[MAX_STOPS];
+  int counts[MAX_STOPS];
+  bool any = false;
+  for (int i = 0; i < settings.count; i++) lists[i] = perStop[i], counts[i] = perStopOk[i] ? perStopCount[i] : 0, any |= perStopOk[i];
+  allCount = mergeDepartures(lists, counts, settings.count, all, MAX_STOPS * PER_STOP);
+  everFetched = any;
+  lastFetchOk = allOk;
+  Serial.printf("fetch ok=%d n=%d heap=%u stack=%u\n", allOk, allCount, ESP.getFreeHeap(),
+                unsigned(uxTaskGetStackHighWaterMark(nullptr)));
+}
+
+static void resetStopCache() {
+  for (int i = 0; i < MAX_STOPS; i++) perStopOk[i] = false, perStopCount[i] = 0;
+  everFetched = false;
 }
 
 static void showBoard() {
@@ -79,7 +114,7 @@ static void enterBoard() {
     ntpStarted = true;
   }
   static bool webStarted = false;
-  if (!webStarted) webBegin(settings, refreshNow), webStarted = true;
+  if (!webStarted) webBegin(settings, refreshNow, settingsChanged), webStarted = true;
   refreshNow = true;
   showBoard();
 }
@@ -87,6 +122,7 @@ static void enterBoard() {
 void setup() {
   Serial.begin(115200);
   displayBegin();
+  loadBrightness();
   touchBegin();
   loadSettings(settings);
 
@@ -99,19 +135,33 @@ void setup() {
     for (uint32_t t = millis(); millis() - t < CONNECT_MS && !ok; delay(100)) ok = WiFi.status() == WL_CONNECTED;
   }
   if (ok) enterBoard();
-  else state = State::WIFI_SETUP, wifiSetupStart();
+  else state = State::WIFI_SETUP, wifiSetupStart(false);
 }
 
 void loop() {
   int x, y;
   webLoop();
   if (state == State::WIFI_SETUP) {
-    if (wifiSetupLoop()) enterBoard();
+    int r = wifiSetupLoop();
+    if (r == SETUP_CONNECTED) enterBoard();
+    if (r == SETUP_BACK) state = State::BOARD, showBoard();
     return;
   }
 
   bool online = WiFi.status() == WL_CONNECTED;
+  if (online) {
+    offlineSince = 0;
+  } else {
+    if (!offlineSince) offlineSince = millis();
+    // autoReconnect gives up after some disconnect reasons (e.g. router still booting)
+    if (millis() - offlineSince > REFRESH_MS && millis() - lastReconnect > REFRESH_MS) {
+      lastReconnect = millis();
+      Serial.println("offline: reconnect");
+      wifiConnectSaved();
+    }
+  }
   if (online && clockReady() && (refreshNow || millis() - lastFetch > REFRESH_MS)) {
+    if (refreshNow && settingsChanged) resetStopCache(), settingsChanged = false;
     refreshNow = false;
     lastFetch = millis();
     fetch();
@@ -121,15 +171,22 @@ void loop() {
   if (state == State::BOARD) {
     if (clockReady() && nowMinutes(nullptr) != drawnMinute) showBoard();
     if (touchGet(x, y)) {
-      drawInfo(WiFi.localIP().toString().c_str(), WiFi.SSID().c_str());
-      infoUntil = millis() + INFO_MS;
+      drawInfo(WiFi.localIP().toString().c_str(), WiFi.SSID().c_str(), brightness);
+      infoStart = millis();
       state = State::INFO;
     }
   } else if (state == State::INFO) {
-    if (touchGet(x, y) && infoWifiButtonHit(x, y)) {
+    InfoHit hit = touchGet(x, y) ? infoHit(x, y) : InfoHit::NONE;
+    if (hit == InfoHit::WIFI) {
       state = State::WIFI_SETUP;
-      wifiSetupStart();
-    } else if (millis() > infoUntil) {
+      wifiSetupStart(true);
+    } else if (hit == InfoHit::DIMMER || hit == InfoHit::BRIGHTER) {
+      brightness = constrain(brightness + (hit == InfoHit::BRIGHTER ? 1 : -1), 1, BRIGHT_LEVELS);
+      setBacklight(brightness);
+      drawBrightness(brightness);
+      saveBrightness();
+      infoStart = millis();  // keep the info screen open while adjusting
+    } else if (millis() - infoStart > INFO_MS) {
       state = State::BOARD;
       showBoard();
     }

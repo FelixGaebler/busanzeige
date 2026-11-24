@@ -86,9 +86,10 @@ int parseStationBoard(JsonDocument& doc, const char* csv, Departure* out, int ma
       name += 3;
       while (*name == ' ') name++;
     }
-    if (!lineAllowed(name, csv)) continue;
-    Departure& d = out[n++];
+    Departure& d = out[n];
     copyStr(d.line, name, sizeof d.line);
+    if (!lineAllowed(d.line, csv)) continue;  // compare the stored value so web chips and filter agree
+    n++;
     copyStr(d.dest, j["dirTxt"] | "", sizeof d.dest);
     d.planMin = hafasMinutes(date, ts);
     const char* tr = j["stbStop"]["dTimeR"] | "";
@@ -108,12 +109,12 @@ void sortDepartures(Departure* d, int n) {
   std::stable_sort(d, d + n, [](const Departure& a, const Departure& b) { return effectiveMin(a) < effectiveMin(b); });
 }
 
-int uniqueLines(const Departure* d, int n, char out[][8], int max) {
+int uniqueLines(const Departure* d, int n, char out[][LINE_LEN], int max) {
   int u = 0;
   for (int i = 0; i < n && u < max; i++) {
     bool dup = false;
     for (int k = 0; k < u && !dup; k++) dup = !strcmp(out[k], d[i].line);
-    if (!dup) copyStr(out[u++], d[i].line, 8);
+    if (!dup) copyStr(out[u++], d[i].line, LINE_LEN);
   }
   auto less = [](const char* a, const char* b) {
     long na = strtol(a, nullptr, 10), nb = strtol(b, nullptr, 10);
@@ -121,10 +122,28 @@ int uniqueLines(const Departure* d, int n, char out[][8], int max) {
   };
   for (int i = 1; i < u; i++)  // insertion sort: char[8] rows aren't std::sort-able
     for (int k = i; k > 0 && less(out[k], out[k - 1]); k--) {
-      char t[8];
-      memcpy(t, out[k], 8);
-      memcpy(out[k], out[k - 1], 8);
-      memcpy(out[k - 1], t, 8);
+      char t[LINE_LEN];
+      memcpy(t, out[k], LINE_LEN);
+      memcpy(out[k], out[k - 1], LINE_LEN);
+      memcpy(out[k - 1], t, LINE_LEN);
     }
   return u;
+}
+
+int mergeDepartures(const Departure* const* lists, const int* counts, int nLists, Departure* out, int max) {
+  int n = 0;
+  for (int l = 0; l < nLists; l++)
+    for (int i = 0; i < counts[l]; i++) {
+      // keep the max earliest: append while room, else replace the latest if this one is earlier
+      if (n < max) {
+        out[n++] = lists[l][i];
+      } else {
+        int latest = 0;
+        for (int k = 1; k < n; k++)
+          if (effectiveMin(out[k]) > effectiveMin(out[latest])) latest = k;
+        if (n && effectiveMin(lists[l][i]) < effectiveMin(out[latest])) out[latest] = lists[l][i];
+      }
+    }
+  sortDepartures(out, n);
+  return n;
 }

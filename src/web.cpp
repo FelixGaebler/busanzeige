@@ -7,6 +7,7 @@
 static WebServer server(80);
 static Settings* live;
 static volatile bool* refresh;
+static volatile bool* changed;
 
 static void sendJson(int code, JsonDocument& doc) {
   String out;
@@ -26,6 +27,7 @@ static void handlePostSettings() {
   if (!saveSettings(s)) return server.send(500, "application/json", "{\"ok\":false}");
   *live = s;
   *refresh = true;
+  *changed = true;
   server.send(200, "application/json", "{\"ok\":true}");
 }
 
@@ -46,7 +48,7 @@ static void handleLines() {
   if (lid.isEmpty()) return server.send(400, "application/json", "[]");
   int n = hafasStationBoard(lid.c_str(), "", deps, 20);
   if (n < 0) return server.send(502, "application/json", "[]");
-  char lines[20][8];
+  char lines[20][LINE_LEN];
   int u = uniqueLines(deps, n, lines, 20);
   JsonDocument out;
   JsonArray a = out.to<JsonArray>();
@@ -54,8 +56,9 @@ static void handleLines() {
   sendJson(200, out);
 }
 
-void webBegin(Settings& s, volatile bool& refreshNow) {
+void webBegin(Settings& s, volatile bool& refreshNow, volatile bool& settingsChanged) {
   live = &s;
+  changed = &settingsChanged;
   refresh = &refreshNow;
   server.on("/", HTTP_GET, [] { server.send_P(200, "text/html; charset=utf-8", WEB_PAGE); });
   server.on("/api/settings", HTTP_GET, handleGetSettings);

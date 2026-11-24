@@ -1,8 +1,10 @@
 #pragma once
 #include <ArduinoJson.h>
 
+constexpr int LINE_LEN = 12;  // fits "SEV RB73", "FBU 4550"
+
 struct Departure {
-  char line[8];   // "81"
+  char line[LINE_LEN];  // "81"
   char dest[40];  // UTF-8
   long planMin;   // minutes since 1970-01-01, local time
   long realMin;   // -1 = no realtime
@@ -17,5 +19,7 @@ int parseStationBoard(JsonDocument& doc, const char* allowedCsv, Departure* out,
 long effectiveMin(const Departure& d);
 int delayMin(const Departure& d);
 void sortDepartures(Departure* d, int n);
-int uniqueLines(const Departure* d, int n, char out[][8], int max);
+int uniqueLines(const Departure* d, int n, char out[][LINE_LEN], int max);
+// merges per-stop lists (each any order) into out, sorted; returns count (<= max)
+int mergeDepartures(const Departure* const* lists, const int* counts, int nLists, Departure* out, int max);
 void copyStr(char* dst, const char* src, size_t size);  // truncating, UTF-8 safe, always terminated

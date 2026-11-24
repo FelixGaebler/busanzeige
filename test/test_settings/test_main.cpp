@@ -82,8 +82,15 @@ void test_utf8Truncate() {
   TEST_ASSERT_EQUAL(46, strlen(r.stops[0].name));
 }
 
+void test_overlongLineTokenDropped() {
+  Settings r{};
+  TEST_ASSERT_TRUE(settingsFromJson(R"({"stops":[{"lid":"x","lines":["SEV RB73","ABCDEFGHIJKLMNOP","81"]}]})", r));
+  TEST_ASSERT_EQUAL_STRING("SEV RB73,81", r.stops[0].lines);
+}
+
 int main() {
   UNITY_BEGIN();
+  RUN_TEST(test_overlongLineTokenDropped);
   RUN_TEST(test_roundtrip);
   RUN_TEST(test_emptyLines);
   RUN_TEST(test_maxStops);
