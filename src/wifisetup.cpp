@@ -1,0 +1,226 @@
+#include "wifisetup.h"
+#include <Preferences.h>
+#include <WiFi.h>
+#include "display.h"
+#include "keyboard_layout.h"
+#include "touch.h"
+
+constexpr int WS_MAX_NETS = 20, WS_PER_PAGE = 5, WS_LIST_Y = 40, WS_LIST_H = 32, WS_NAV_Y = 204, WS_NAV_H = 32;
+constexpr uint32_t CONNECT_MS = 15000, RETRY_MS = 30000;
+
+struct Net {
+  char ssid[33];
+  int rssi;
+  bool open;
+};
+static Net nets[WS_MAX_NETS];
+static int netCount = 0, listPage = 0;
+static enum { LIST, PASSWORD } screen = LIST;
+static int chosen = -1;
+static char pass[64];
+static KbPage kbPage = KbPage::LOWER;
+static uint32_t lastRetry = 0;
+static char savedSsid[33];
+
+static Preferences prefs;
+
+bool wifiHasSaved() {
+  prefs.begin("wifi", true);
+  bool has = prefs.isKey("ssid");
+  if (has) prefs.getString("ssid", savedSsid, sizeof savedSsid);
+  prefs.end();
+  return has;
+}
+
+const char* wifiSavedSsid() { return savedSsid; }
+
+void wifiConnectSaved() {
+  prefs.begin("wifi", true);
+  String s = prefs.getString("ssid", ""), p = prefs.getString("pass", "");
+  prefs.end();
+  if (s.isEmpty()) return;
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(s.c_str(), p.c_str());
+}
+
+static void drawList() {
+  tft.fillScreen(C_ROW1);
+  tft.fillRect(0, 0, 320, 35, C_RED);
+  textAt(tft, 10, 26, u8g2_font_helvB18_tf, C_WHITE, "WLAN wählen");
+  button(236, 4, 78, 27, "Suchen", false);
+  if (netCount == 0) textAt(tft, 16, 110, u8g2_font_helvR14_tf, C_GREY, "Keine Netzwerke gefunden");
+  for (int i = 0; i < WS_PER_PAGE; i++) {
+    int idx = listPage * WS_PER_PAGE + i;
+    if (idx >= netCount) break;
+    int y = WS_LIST_Y + i * WS_LIST_H;
+    tft.fillRect(0, y, 320, WS_LIST_H - 2, i % 2 ? C_ROW2 : C_ROW1);
+    textAt(tft, 10, y + 21, u8g2_font_helvR14_tf, C_TEXT, nets[idx].ssid);
+    int bars = nets[idx].rssi > -55 ? 4 : nets[idx].rssi > -65 ? 3 : nets[idx].rssi > -75 ? 2 : 1;
+    for (int b = 0; b < 4; b++)
+      tft.fillRect(290 + b * 6, y + 22 - (b + 1) * 4, 4, (b + 1) * 4, b < bars ? C_TEXT : C_HEAD);
+    if (!nets[idx].open) textAt(tft, 270, y + 21, u8g2_font_helvR10_tf, C_GREY, "*");
+  }
+  int pages = (netCount + WS_PER_PAGE - 1) / WS_PER_PAGE;
+  if (pages > 1) {
+    button(8, WS_NAV_Y, 80, WS_NAV_H, "<", false);
+    button(232, WS_NAV_Y, 80, WS_NAV_H, ">", false);
+    char p[12];
+    snprintf(p, sizeof p, "%d/%d", listPage + 1, pages);
+    textAt(tft, 145, WS_NAV_Y + 22, u8g2_font_helvR10_tf, C_GREY, p);
+  }
+}
+
+static void scan() {
+  drawMessage("WLAN wählen", "Suche Netzwerke ...");
+  int n = WiFi.scanNetworks();  // sorted by signal strength
+  netCount = 0;
+  for (int i = 0; i < n && netCount < WS_MAX_NETS; i++) {
+    String s = WiFi.SSID(i);
+    if (s.isEmpty()) continue;
+    bool dup = false;
+    for (int k = 0; k < netCount && !dup; k++) dup = s == nets[k].ssid;
+    if (dup) continue;
+    copyStr(nets[netCount].ssid, s.c_str(), sizeof nets[0].ssid);
+    nets[netCount].rssi = WiFi.RSSI(i);
+    nets[netCount].open = WiFi.encryptionType(i) == WIFI_AUTH_OPEN;
+    netCount++;
+  }
+  WiFi.scanDelete();
+  listPage = 0;
+  drawList();
+}
+
+static void drawPasswordField() {
+  tft.fillRect(0, 36, 320, KB_TOP - 36, C_ROW1);
+  tft.drawRoundRect(6, 42, 308, 32, 6, C_GREY);
+  // show the tail that fits
+  const char* shown = pass;
+  u8f.setFont(u8g2_font_helvR14_tf);
+  while (*shown && u8f.getUTF8Width(shown) > 290) shown++;
+  textAt(tft, 14, 64, u8g2_font_helvR14_tf, C_TEXT, *pass ? shown : "");
+  if (!*pass) textAt(tft, 14, 64, u8g2_font_helvR14_tf, C_GREY, "Passwort");
+}
+
+static void drawKeyboard() {
+  for (int r = 0; r < KB_ROWS; r++) {
+    int n;
+    const Key* k = keyRow(kbPage, r, n);
+    for (int c = 0, x = 0; c < n; x += k[c++].w) {
+      int y = KB_TOP + r * KB_ROW_H;
+      bool special = k[c].code < 0;
+      uint16_t bg = k[c].code == KEY_OK ? C_RED : special ? C_HEAD : C_WHITE;
+      tft.fillRect(x, y, k[c].w, KB_ROW_H, C_ROW2);
+      tft.fillRoundRect(x + 2, y + 2, k[c].w - 4, KB_ROW_H - 4, 5, bg);
+      u8f.setFont(u8g2_font_helvB12_tf);
+      int tw = u8f.getUTF8Width(k[c].label);
+      textAt(tft, x + (k[c].w - tw) / 2, y + 26, u8g2_font_helvB12_tf, k[c].code == KEY_OK ? C_WHITE : C_TEXT,
+             k[c].label);
+    }
+  }
+}
+
+static void drawPassword() {
+  tft.fillScreen(C_ROW1);
+  tft.fillRect(0, 0, 320, 35, C_RED);
+  textAt(tft, 10, 25, u8g2_font_helvB14_tf, C_WHITE, nets[chosen].ssid);
+  drawPasswordField();
+  drawKeyboard();
+}
+
+static bool connect(const char* ssid, const char* pw) {
+  drawMessage("Verbinde ...", ssid);
+  WiFi.disconnect();
+  WiFi.begin(ssid, pw);
+  for (uint32_t t = millis(); millis() - t < CONNECT_MS;) {
+    if (WiFi.status() == WL_CONNECTED) {
+      prefs.begin("wifi", false);
+      prefs.putString("ssid", ssid);
+      prefs.putString("pass", pw);
+      prefs.end();
+      copyStr(savedSsid, ssid, sizeof savedSsid);
+      return true;
+    }
+    delay(100);
+  }
+  WiFi.disconnect();
+  drawMessage("Fehler", "Verbindung fehlgeschlagen");
+  delay(2000);
+  return false;
+}
+
+void wifiSetupStart() {
+  WiFi.mode(WIFI_STA);
+  screen = LIST;
+  lastRetry = millis();
+  scan();
+}
+
+bool wifiSetupLoop() {
+  if (screen == LIST && WiFi.status() == WL_CONNECTED) return true;  // background retry of saved network worked
+  if (screen == LIST && millis() - lastRetry > RETRY_MS && wifiHasSaved()) {
+    lastRetry = millis();
+    wifiConnectSaved();
+  }
+  int x, y;
+  if (!touchGet(x, y)) return false;
+
+  if (screen == LIST) {
+    int pages = (netCount + WS_PER_PAGE - 1) / WS_PER_PAGE;
+    if (y < 36 && x > 230) {
+      scan();
+    } else if (y >= WS_NAV_Y && pages > 1) {
+      if (x < 100 && listPage > 0) listPage--, drawList();
+      if (x > 220 && listPage < pages - 1) listPage++, drawList();
+    } else if (y >= WS_LIST_Y && y < WS_LIST_Y + WS_PER_PAGE * WS_LIST_H) {
+      int idx = listPage * WS_PER_PAGE + (y - WS_LIST_Y) / WS_LIST_H;
+      if (idx < netCount) {
+        chosen = idx;
+        if (nets[idx].open) {
+          if (connect(nets[idx].ssid, "")) return true;
+          drawList();
+        } else {
+          pass[0] = 0;
+          kbPage = KbPage::LOWER;
+          screen = PASSWORD;
+          drawPassword();
+        }
+      }
+    }
+    return false;
+  }
+
+  int k = keyAt(kbPage, x, y);
+  size_t len = strlen(pass);
+  switch (k) {
+    case KEY_NONE: return false;
+    case KEY_SHIFT:
+      kbPage = kbPage == KbPage::LOWER     ? KbPage::UPPER
+               : kbPage == KbPage::UPPER   ? KbPage::LOWER
+               : kbPage == KbPage::SYMBOLS ? KbPage::SYMBOLS2
+                                           : KbPage::SYMBOLS;
+      drawKeyboard();
+      return false;
+    case KEY_PAGE:
+      kbPage = (kbPage == KbPage::LOWER || kbPage == KbPage::UPPER) ? KbPage::SYMBOLS : KbPage::LOWER;
+      drawKeyboard();
+      return false;
+    case KEY_BACKSPACE:
+      if (len) pass[len - 1] = 0;
+      break;
+    case KEY_CANCEL:
+      screen = LIST;
+      lastRetry = millis();
+      drawList();
+      return false;
+    case KEY_OK:
+      if (connect(nets[chosen].ssid, pass)) return true;
+      screen = LIST;
+      lastRetry = millis();
+      drawList();
+      return false;
+    default:
+      if (len < sizeof pass - 1) pass[len] = char(k), pass[len + 1] = 0;
+  }
+  drawPasswordField();
+  return false;
+}
