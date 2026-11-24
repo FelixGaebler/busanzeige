@@ -1,36 +1,91 @@
 #include <Arduino.h>
 #include <WiFi.h>
+#include <time.h>
 #include "display.h"
+#include "hafas.h"
+#include "store.h"
 #include "touch.h"
 #include "wifisetup.h"
 
-// Task 4 harness: wifi state machine + fixed sample board (live data comes in task 5)
+constexpr uint32_t REFRESH_MS = 30000, INFO_MS = 5000, CONNECT_MS = 15000;
+constexpr int PER_STOP = 20, SHOWN = 5;
+
 enum class State { WIFI_SETUP, BOARD, INFO };
 static State state;
-static Departure sample[5];
-static uint32_t infoUntil = 0;
+static Settings settings;
+volatile bool refreshNow = true;
 
-static void add(int i, const char* line, const char* dest, long plan, long real, bool cncl) {
-  copyStr(sample[i].line, line, 8);
-  copyStr(sample[i].dest, dest, 40);
-  sample[i].planMin = plan;
-  sample[i].realMin = real;
-  sample[i].cancelled = cncl;
+static Departure all[MAX_STOPS * PER_STOP];
+static int allCount = 0;
+static bool everFetched = false, lastFetchOk = false;
+static uint32_t lastFetch = 0, infoUntil = 0;
+static long drawnMinute = -1;
+static bool ntpStarted = false;
+
+static bool clockReady() { return time(nullptr) > 1735689600; }  // >= 2025
+
+static long nowMinutes(char* hhmm) {
+  time_t t = time(nullptr);
+  struct tm tm;
+  localtime_r(&t, &tm);
+  if (hhmm) snprintf(hhmm, 6, "%02d:%02d", tm.tm_hour, tm.tm_min);
+  return localMinutes(tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min);
+}
+
+static void fetch() {
+  static Departure buf[MAX_STOPS * PER_STOP];  // 5 KB: keep off the 8 KB loop stack
+  int n = 0;
+  bool anyOk = false;
+  for (int i = 0; i < settings.count; i++) {
+    int got = hafasStationBoard(settings.stops[i].lid, settings.stops[i].lines, buf + n, PER_STOP);
+    if (got >= 0) anyOk = true, n += got;
+  }
+  lastFetchOk = anyOk;
+  if (anyOk) {
+    sortDepartures(buf, n);
+    memcpy(all, buf, sizeof(Departure) * n);
+    allCount = n;
+    everFetched = true;
+  }
+  Serial.printf("fetch ok=%d n=%d heap=%u\n", anyOk, n, ESP.getFreeHeap());
 }
 
 static void showBoard() {
-  drawBoard(sample, 5, 1000, "12:11", WiFi.status() == WL_CONNECTED ? BoardStatus::OK : BoardStatus::OFFLINE);
+  if (!clockReady()) return drawMessage("Abfahrten", "Uhrzeit wird geladen ...");
+  if (settings.count == 0) {
+    char url[48];
+    snprintf(url, sizeof url, "http://%s/", WiFi.localIP().toString().c_str());
+    return drawMessage("Keine Haltestelle", url);
+  }
+  char hhmm[6];
+  long now = nowMinutes(hhmm);
+  Departure shown[SHOWN];
+  int n = 0;
+  for (int i = 0; i < allCount && n < SHOWN; i++)
+    if (effectiveMin(all[i]) >= now) shown[n++] = all[i];
+  BoardStatus st = WiFi.status() != WL_CONNECTED ? BoardStatus::OFFLINE
+                   : !everFetched                ? BoardStatus::NO_DATA
+                   : !lastFetchOk                ? BoardStatus::STALE
+                                                 : BoardStatus::OK;
+  drawBoard(shown, everFetched ? n : 0, now, hhmm, st);
+  drawnMinute = now;
+}
+
+static void enterBoard() {
+  state = State::BOARD;
+  if (!ntpStarted) {
+    configTzTime("CET-1CEST,M3.5.0,M10.5.0/3", "pool.ntp.org");
+    ntpStarted = true;
+  }
+  refreshNow = true;
+  showBoard();
 }
 
 void setup() {
   Serial.begin(115200);
   displayBegin();
   touchBegin();
-  add(0, "34", "Bahnhof", 1000, 1000, false);
-  add(1, "81", "Suchsdorf", 1004, 1010, false);
-  add(2, "51", "Reventloubrücke", 1009, -1, false);
-  add(3, "62", "Russee", 1012, -1, true);
-  add(4, "11", "Dietrichsdorf über Mönkeberg", 1015, 1015, false);
+  loadSettings(settings);
 
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
@@ -38,33 +93,41 @@ void setup() {
   if (wifiHasSaved()) {
     drawMessage("Verbinde mit WLAN", wifiSavedSsid());
     wifiConnectSaved();
-    for (uint32_t t = millis(); millis() - t < 15000 && !ok; delay(100)) ok = WiFi.status() == WL_CONNECTED;
+    for (uint32_t t = millis(); millis() - t < CONNECT_MS && !ok; delay(100)) ok = WiFi.status() == WL_CONNECTED;
   }
-  if (ok) state = State::BOARD, showBoard();
+  if (ok) enterBoard();
   else state = State::WIFI_SETUP, wifiSetupStart();
 }
 
 void loop() {
   int x, y;
-  switch (state) {
-    case State::WIFI_SETUP:
-      if (wifiSetupLoop()) state = State::BOARD, showBoard();
-      break;
-    case State::BOARD:
-      if (touchGet(x, y)) {
-        drawInfo(WiFi.localIP().toString().c_str(), WiFi.SSID().c_str());
-        infoUntil = millis() + 5000;
-        state = State::INFO;
-      }
-      break;
-    case State::INFO:
-      if (touchGet(x, y) && infoWifiButtonHit(x, y)) {
-        state = State::WIFI_SETUP;
-        wifiSetupStart();
-      } else if (millis() > infoUntil) {
-        state = State::BOARD;
-        showBoard();
-      }
-      break;
+  if (state == State::WIFI_SETUP) {
+    if (wifiSetupLoop()) enterBoard();
+    return;
+  }
+
+  bool online = WiFi.status() == WL_CONNECTED;
+  if (online && clockReady() && (refreshNow || millis() - lastFetch > REFRESH_MS)) {
+    refreshNow = false;
+    lastFetch = millis();
+    fetch();
+    if (state == State::BOARD) showBoard();
+  }
+
+  if (state == State::BOARD) {
+    if (clockReady() && nowMinutes(nullptr) != drawnMinute) showBoard();
+    if (touchGet(x, y)) {
+      drawInfo(WiFi.localIP().toString().c_str(), WiFi.SSID().c_str());
+      infoUntil = millis() + INFO_MS;
+      state = State::INFO;
+    }
+  } else if (state == State::INFO) {
+    if (touchGet(x, y) && infoWifiButtonHit(x, y)) {
+      state = State::WIFI_SETUP;
+      wifiSetupStart();
+    } else if (millis() > infoUntil) {
+      state = State::BOARD;
+      showBoard();
+    }
   }
 }
