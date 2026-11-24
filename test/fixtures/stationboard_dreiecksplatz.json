@@ -1,0 +1,444 @@
+{
+ "svcResL": [
+  {
+   "meth": "StationBoard",
+   "err": "OK",
+   "res": {
+    "common": {
+     "prodL": [
+      {
+       "name": "Bus 81",
+       "number": "81"
+      },
+      {
+       "name": "Bus 11",
+       "number": null
+      },
+      {
+       "name": "Bus 12",
+       "number": null
+      },
+      {
+       "name": "Bus 13",
+       "number": null
+      },
+      {
+       "name": "Bus 42",
+       "number": null
+      },
+      {
+       "name": "Bus 50",
+       "number": null
+      },
+      {
+       "name": "Bus 51",
+       "number": null
+      },
+      {
+       "name": "Bus 62",
+       "number": null
+      },
+      {
+       "name": "Bus 81",
+       "number": null
+      },
+      {
+       "name": "Bus 91",
+       "number": null
+      },
+      {
+       "name": "Bus 744",
+       "number": null
+      },
+      {
+       "name": "Bus 765",
+       "number": null
+      },
+      {
+       "name": "Bus N11",
+       "number": null
+      },
+      {
+       "name": "Bus N12",
+       "number": null
+      },
+      {
+       "name": "Bus N22",
+       "number": null
+      },
+      {
+       "name": "Bus X60",
+       "number": null
+      },
+      {
+       "name": "Bus 91",
+       "number": "91"
+      },
+      {
+       "name": "Bus 12",
+       "number": "12"
+      },
+      {
+       "name": "Bus 11",
+       "number": "11"
+      },
+      {
+       "name": "Bus 62",
+       "number": "62"
+      },
+      {
+       "name": "Bus 744",
+       "number": null
+      },
+      {
+       "name": "Bus 11",
+       "number": "11"
+      },
+      {
+       "name": "Bus 51",
+       "number": "51"
+      },
+      {
+       "name": "ICE",
+       "number": null
+      },
+      {
+       "name": "RJ",
+       "number": null
+      },
+      {
+       "name": "FBU 4550",
+       "number": null
+      },
+      {
+       "name": "RB73",
+       "number": null
+      },
+      {
+       "name": "RB74",
+       "number": null
+      },
+      {
+       "name": "RB75",
+       "number": null
+      },
+      {
+       "name": "RB76",
+       "number": null
+      },
+      {
+       "name": "RB84",
+       "number": null
+      },
+      {
+       "name": "RE7",
+       "number": null
+      },
+      {
+       "name": "RE70",
+       "number": null
+      },
+      {
+       "name": "RE72",
+       "number": null
+      },
+      {
+       "name": "RE74",
+       "number": null
+      },
+      {
+       "name": "RE74",
+       "number": null
+      },
+      {
+       "name": "RE83",
+       "number": null
+      },
+      {
+       "name": "SEV RB73",
+       "number": null
+      },
+      {
+       "name": "SEV RB75",
+       "number": null
+      },
+      {
+       "name": "SEV RB76",
+       "number": null
+      },
+      {
+       "name": "SEV RB84",
+       "number": null
+      },
+      {
+       "name": "SEV RE7",
+       "number": null
+      },
+      {
+       "name": "SEV RE7X",
+       "number": null
+      },
+      {
+       "name": "SEV RE70",
+       "number": null
+      },
+      {
+       "name": "SEV RE72",
+       "number": null
+      },
+      {
+       "name": "SEV RE74",
+       "number": null
+      },
+      {
+       "name": "SEV RE83",
+       "number": null
+      },
+      {
+       "name": "SEVRE70X",
+       "number": null
+      },
+      {
+       "name": "Bus 14",
+       "number": null
+      },
+      {
+       "name": "Bus 15",
+       "number": null
+      },
+      {
+       "name": "Bus 22",
+       "number": null
+      },
+      {
+       "name": "Bus 31",
+       "number": null
+      },
+      {
+       "name": "Bus 32",
+       "number": null
+      },
+      {
+       "name": "Bus 34",
+       "number": null
+      },
+      {
+       "name": "Bus 41",
+       "number": null
+      },
+      {
+       "name": "Bus 43",
+       "number": null
+      },
+      {
+       "name": "Bus 45",
+       "number": null
+      },
+      {
+       "name": "Bus 52",
+       "number": null
+      },
+      {
+       "name": "Bus 61",
+       "number": null
+      },
+      {
+       "name": "Bus 71",
+       "number": null
+      },
+      {
+       "name": "Bus 102",
+       "number": null
+      },
+      {
+       "name": "Bus 200",
+       "number": null
+      },
+      {
+       "name": "Bus 201",
+       "number": null
+      },
+      {
+       "name": "Bus 210",
+       "number": null
+      },
+      {
+       "name": "Bus 300",
+       "number": null
+      },
+      {
+       "name": "Bus 310",
+       "number": null
+      },
+      {
+       "name": "Bus 315",
+       "number": null
+      },
+      {
+       "name": "Bus 410",
+       "number": null
+      },
+      {
+       "name": "Bus 740",
+       "number": null
+      },
+      {
+       "name": "Bus 741",
+       "number": null
+      },
+      {
+       "name": "Bus 742",
+       "number": null
+      },
+      {
+       "name": "Bus 743",
+       "number": null
+      },
+      {
+       "name": "Bus 767",
+       "number": null
+      },
+      {
+       "name": "Bus 780",
+       "number": null
+      },
+      {
+       "name": "Bus 790",
+       "number": null
+      },
+      {
+       "name": "Bus 795",
+       "number": null
+      },
+      {
+       "name": "Bus 4550",
+       "number": null
+      },
+      {
+       "name": "Bus N14",
+       "number": null
+      },
+      {
+       "name": "Bus N31",
+       "number": null
+      },
+      {
+       "name": "Bus N34",
+       "number": null
+      },
+      {
+       "name": "Bus N42",
+       "number": null
+      },
+      {
+       "name": "Bus N51",
+       "number": null
+      },
+      {
+       "name": "Bus N62",
+       "number": null
+      },
+      {
+       "name": "Bus X30",
+       "number": null
+      },
+      {
+       "name": "Bus X90",
+       "number": null
+      },
+      {
+       "name": "Bus X91",
+       "number": null
+      },
+      {
+       "name": "Bus X92",
+       "number": null
+      },
+      {
+       "name": "Fähre",
+       "number": null
+      },
+      {
+       "name": "Bus 62",
+       "number": "62"
+      }
+     ]
+    },
+    "jnyL": [
+     {
+      "prodX": 0,
+      "dirTxt": "Suchsdorf",
+      "date": "20261124",
+      "stbStop": {
+       "dTimeS": "195600",
+       "dTimeR": "200200"
+      }
+     },
+     {
+      "prodX": 16,
+      "dirTxt": "Melsdorf",
+      "date": "20261124",
+      "stbStop": {
+       "dTimeS": "195700",
+       "dTimeR": "200100"
+      }
+     },
+     {
+      "prodX": 17,
+      "dirTxt": "Schilksee",
+      "date": "20261124",
+      "stbStop": {
+       "dTimeS": "200000",
+       "dTimeR": "200000"
+      }
+     },
+     {
+      "prodX": 18,
+      "dirTxt": "Wik Kanal",
+      "date": "20261124",
+      "stbStop": {
+       "dTimeS": "200300",
+       "dTimeR": "200300"
+      }
+     },
+     {
+      "prodX": 19,
+      "dirTxt": "Russee",
+      "date": "20261124",
+      "stbStop": {
+       "dTimeS": "200300",
+       "dTimeR": "200300"
+      }
+     },
+     {
+      "prodX": 21,
+      "dirTxt": "Dietrichsdorf",
+      "date": "20261124",
+      "stbStop": {
+       "dTimeS": "200400",
+       "dTimeR": "200400"
+      }
+     },
+     {
+      "prodX": 22,
+      "dirTxt": "Reventloubrücke",
+      "date": "20261124",
+      "stbStop": {
+       "dTimeS": "200500"
+      }
+     },
+     {
+      "prodX": 88,
+      "dirTxt": "Mangoldtstraße",
+      "date": "20261124",
+      "stbStop": {
+       "dTimeS": "200800",
+       "dTimeR": "200800"
+      }
+     }
+    ],
+    "type": "DEP"
+   }
+  }
+ ]
+}
