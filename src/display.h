@@ -3,6 +3,9 @@
 #include <U8g2_for_TFT_eSPI.h>
 #include "departures.h"
 
+// true = mounted with the USB port on the other side; flips display and touch together
+constexpr bool UPSIDE_DOWN = true;
+
 enum class BoardStatus { OK, OFFLINE, STALE, NO_DATA };
 
 extern TFT_eSPI tft;

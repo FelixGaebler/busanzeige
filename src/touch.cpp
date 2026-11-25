@@ -1,4 +1,5 @@
 #include "touch.h"
+#include "display.h"
 #include <Arduino.h>
 #include <SPI.h>
 #include <XPT2046_Touchscreen.h>
@@ -27,6 +28,7 @@ bool touchGet(int& x, int& y) {
   TS_Point p = ts.getPoint();
   x = constrain(map(p.x, RAW_X_MIN, RAW_X_MAX, 0, 319), 0, 319);
   y = constrain(map(p.y, RAW_Y_MIN, RAW_Y_MAX, 0, 239), 0, 239);
+  if (UPSIDE_DOWN) x = 319 - x, y = 239 - y;
   Serial.printf("touch raw %d/%d -> %d/%d\n", p.x, p.y, x, y);
   return true;
 }

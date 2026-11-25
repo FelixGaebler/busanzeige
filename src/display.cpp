@@ -15,7 +15,7 @@ constexpr int X_LINE = 8, X_DEST = 56, X_MIN_R = 312;
 
 void displayBegin() {
   tft.init();
-  tft.setRotation(1);
+  tft.setRotation(UPSIDE_DOWN ? 3 : 1);
   tft.fillScreen(C_ROW1);
   u8f.begin(tft);
   u8f.setFontMode(1);  // transparent background
