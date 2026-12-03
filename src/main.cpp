@@ -3,7 +3,7 @@
 #include <WiFi.h>
 #include <time.h>
 #include "display.h"
-#include "hafas.h"
+#include "provider.h"
 #include "store.h"
 #include "touch.h"
 #include "web.h"
@@ -59,7 +59,7 @@ static void fetch() {
   bool allOk = true;
   for (int i = 0; i < settings.count; i++) {
     uint32_t t = millis();
-    int got = hafasStationBoard(settings.stops[i].lid, settings.stops[i].lines, buf, PER_STOP);
+    int got = providerBoard(providerById(settings.provider), settings.stops[i].lid, settings.stops[i].lines, buf, PER_STOP);
     Serial.printf("stop %d: %d in %u ms\n", i, got, unsigned(millis() - t));
     webLoop();  // keep the web UI responsive between slow requests
     if (got < 0) {

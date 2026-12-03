@@ -1,6 +1,6 @@
 #include "web.h"
 #include <WebServer.h>
-#include "hafas.h"
+#include "provider.h"
 #include "store.h"
 #include "web_page.h"
 
@@ -31,6 +31,22 @@ static void handlePostSettings() {
   server.send(200, "application/json", "{\"ok\":true}");
 }
 
+// provider param lets the page search right after switching, before saving
+static const Provider& requestProvider() {
+  return providerById(server.hasArg("provider") ? server.arg("provider").c_str() : live->provider);
+}
+
+static void handleProviders() {
+  JsonDocument out;
+  JsonArray a = out.to<JsonArray>();
+  for (int i = 0; i < providerCount(); i++) {
+    JsonObject o = a.add<JsonObject>();
+    o["id"] = providerAt(i).id;
+    o["name"] = providerAt(i).name;
+  }
+  sendJson(200, out);
+}
+
 static void handleSearch() {
   JsonDocument out;
   String q = server.arg("q");
@@ -38,7 +54,7 @@ static void handleSearch() {
     out.to<JsonArray>();
     return sendJson(200, out);
   }
-  if (hafasSearch(q.c_str(), out) < 0) return server.send(502, "application/json", "[]");
+  if (providerSearch(requestProvider(), q.c_str(), out) < 0) return server.send(502, "application/json", "[]");
   sendJson(200, out);
 }
 
@@ -46,7 +62,7 @@ static void handleLines() {
   static Departure deps[20];
   String lid = server.arg("lid");
   if (lid.isEmpty()) return server.send(400, "application/json", "[]");
-  int n = hafasStationBoard(lid.c_str(), "", deps, 20);
+  int n = providerBoard(requestProvider(), lid.c_str(), "", deps, 20);
   if (n < 0) return server.send(502, "application/json", "[]");
   char lines[20][LINE_LEN];
   int u = uniqueLines(deps, n, lines, 20);
@@ -63,6 +79,7 @@ void webBegin(Settings& s, volatile bool& refreshNow, volatile bool& settingsCha
   server.on("/", HTTP_GET, [] { server.send_P(200, "text/html; charset=utf-8", WEB_PAGE); });
   server.on("/api/settings", HTTP_GET, handleGetSettings);
   server.on("/api/settings", HTTP_POST, handlePostSettings);
+  server.on("/api/providers", HTTP_GET, handleProviders);
   server.on("/api/search", HTTP_GET, handleSearch);
   server.on("/api/lines", HTTP_GET, handleLines);
   server.onNotFound([] { server.send(404, "text/plain", "Nicht gefunden"); });

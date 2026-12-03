@@ -11,8 +11,8 @@ header{background:var(--red);color:#fff;padding:18px 20px}
 header h1{margin:0 auto;max-width:480px;font-size:1.6rem;font-weight:800;letter-spacing:-.01em}
 main{max-width:480px;margin:0 auto;padding:20px}
 h2{font-size:1.05rem;margin:28px 0 10px}
-input[type=search]{width:100%;font:inherit;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fff}
-input:focus-visible,button:focus-visible{outline:3px solid #2F6FB2;outline-offset:2px}
+select,input[type=search]{width:100%;font:inherit;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fff}
+select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid #2F6FB2;outline-offset:2px}
 .results{list-style:none;margin:6px 0 0;padding:0}
 .results button{width:100%;text-align:left;font:inherit;background:#fff;border:0;border-bottom:1px solid var(--bg);padding:11px 14px;cursor:pointer}
 .results button:hover{background:#F6F7F6}
@@ -35,6 +35,9 @@ input:focus-visible,button:focus-visible{outline:3px solid #2F6FB2;outline-offse
 <body>
 <header><h1>Busanzeige</h1></header>
 <main>
+<h2>Verkehrsanbieter</h2>
+<select id="provider" aria-label="Verkehrsanbieter"></select>
+
 <h2>Haltestelle hinzufügen</h2>
 <input type="search" id="q" placeholder="z. B. Dreiecksplatz" autocomplete="off" aria-label="Haltestelle suchen">
 <ul class="results" id="results"></ul>
@@ -46,19 +49,19 @@ input:focus-visible,button:focus-visible{outline:3px solid #2F6FB2;outline-offse
 <div class="status" id="status" role="status"></div>
 </main>
 <script>
-const MAX=4;let stops=[];const linesOf={};
+const MAX=4;let stops=[],provider="";const linesOf={};
 const $=id=>document.getElementById(id);
 function el(tag,props,...kids){const e=document.createElement(tag);Object.assign(e,props||{});kids.forEach(k=>e.append(k));return e}
 function setStatus(t,err){const s=$('status');s.textContent=t;s.className='status'+(err?' err':'')}
 
 async function loadLines(s){
-  try{const r=await fetch('/api/lines?lid='+encodeURIComponent(s.lid));if(!r.ok)throw 0;linesOf[s.lid]=await r.json()}
+  try{const r=await fetch('/api/lines?provider='+encodeURIComponent(provider)+'&lid='+encodeURIComponent(s.lid));if(!r.ok)throw 0;linesOf[s.lid]=await r.json()}
   catch(e){linesOf[s.lid]=null}
   render();
 }
 function render(){
   const box=$('stops');box.replaceChildren();
-  if(!stops.length){box.append(el('p',{className:'empty',textContent:'Noch keine Haltestelle. Suche oben nach einer Haltestelle in Kiel.'}))}
+  if(!stops.length){box.append(el('p',{className:'empty',textContent:'Noch keine Haltestelle. Suche oben nach einer Haltestelle.'}))}
   stops.forEach((s,i)=>{
     const known=linesOf[s.lid];
     const all=[...new Set([...(known||[]),...s.lines])].sort((a,b)=>(parseInt(a)||1e9)-(parseInt(b)||1e9)||a.localeCompare(b));
@@ -81,25 +84,35 @@ $('q').addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(search
 async function search(){
   const q=$('q').value.trim(),ul=$('results');ul.replaceChildren();
   if(q.length<2)return;
-  try{const r=await fetch('/api/search?q='+encodeURIComponent(q));if(!r.ok)throw 0;
+  try{const r=await fetch('/api/search?provider='+encodeURIComponent(provider)+'&q='+encodeURIComponent(q));if(!r.ok)throw 0;
     const list=await r.json();
     if(!list.length)$('searchNote').textContent='Keine Haltestelle gefunden.';
     else $('searchNote').textContent='';
     list.forEach(h=>ul.append(el('li',{},el('button',{textContent:h.name,onclick(){
       if(stops.some(s=>s.lid===h.lid)||stops.length>=MAX)return;
       const s={lid:h.lid,name:h.name,lines:[]};stops.push(s);ul.replaceChildren();$('q').value='';render();loadLines(s)}}))));
-  }catch(e){$('searchNote').textContent='Suche nicht möglich: NAH.SH antwortet gerade nicht.'}
+  }catch(e){$('searchNote').textContent='Suche nicht möglich: Der Anbieter antwortet gerade nicht.'}
 }
 
 $('save').onclick=async()=>{
   $('save').disabled=true;setStatus('');
-  try{const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stops})});
+  try{const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider,stops})});
     if(!r.ok)throw 0;setStatus('Gespeichert. Die Anzeige aktualisiert sich gleich.')}
   catch(e){setStatus('Speichern fehlgeschlagen. Ist die Busanzeige noch im WLAN?',true)}
   $('save').disabled=false;
 };
 
-(async()=>{try{const r=await fetch('/api/settings');stops=(await r.json()).stops||[]}catch(e){}
+$('provider').addEventListener('change',e=>{
+  const next=e.target.value;
+  if(stops.length&&!confirm('Die Haltestellen werden entfernt. Anbieter wechseln?')){e.target.value=provider;return}
+  provider=next;stops=[];$('results').replaceChildren();$('q').value='';render();
+  setStatus('Anbieter geändert. Haltestellen hinzufügen und speichern.');
+});
+
+(async()=>{
+  try{const r=await fetch('/api/providers');(await r.json()).forEach(p=>$('provider').append(el('option',{value:p.id,textContent:p.name})))}catch(e){}
+  try{const r=await fetch('/api/settings');const c=await r.json();stops=c.stops||[];provider=c.provider||''}catch(e){}
+  if(provider)$('provider').value=provider;else provider=$('provider').value;
   render();stops.forEach(loadLines)})();
 </script>
 </body></html>)rawliteral";

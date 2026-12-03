@@ -1,9 +1,8 @@
 #include "hafas.h"
-#include <HTTPClient.h>
-#include <WiFiClientSecure.h>
+#include "net.h"
 
 // NAH.SH HAFAS mgate (same as hafas-client "nahsh" profile). Unofficial app key: may change.
-static const char* ENDPOINT = "https://nahsh.hafas.cloud/gate";
+// shortcut: client/aid are NAH.SH-specific; another HAFAS provider needs them in the Provider table.
 static const char* AID = "r0Ot9FLFNAFxijLW";
 
 static void header(JsonDocument& req) {
@@ -18,33 +17,13 @@ static void header(JsonDocument& req) {
   req["auth"]["aid"] = AID;
 }
 
-// POSTs req, parses the response through filter into doc. false on any transport/parse error.
-static bool post(JsonDocument& req, JsonDocument& filter, JsonDocument& doc) {
-  WiFiClientSecure tls;
-  tls.setInsecure();  // public data; avoids bricking on certificate rotation
-  HTTPClient http;
-  tls.setHandshakeTimeout(8);  // core default is 120 s: would freeze the display
-  http.setConnectTimeout(5000);
-  http.setTimeout(8000);
-  http.useHTTP10(true);  // no chunked encoding, so we can parse straight from the stream
-  if (!http.begin(tls, ENDPOINT)) return false;
-  http.addHeader("Content-Type", "application/json");
+static bool post(const char* endpoint, JsonDocument& req, JsonDocument& filter, JsonDocument& doc) {
   String body;
   serializeJson(req, body);
-  int code = http.POST(body);
-  bool ok = false;
-  if (code == 200) {
-    DeserializationError e = deserializeJson(doc, http.getStream(), DeserializationOption::Filter(filter));
-    ok = !e;
-    if (e) Serial.printf("hafas json: %s\n", e.c_str());
-  } else {
-    Serial.printf("hafas http %d\n", code);
-  }
-  http.end();
-  return ok;
+  return httpJson(endpoint, body.c_str(), filter, doc);
 }
 
-int hafasStationBoard(const char* lid, const char* csv, Departure* out, int max) {
+int hafasStationBoard(const char* endpoint, const char* lid, const char* csv, Departure* out, int max) {
   JsonDocument req, filter, doc;
   header(req);
   JsonObject r = req["svcReqL"].add<JsonObject>();
@@ -54,11 +33,11 @@ int hafasStationBoard(const char* lid, const char* csv, Departure* out, int max)
   r["req"]["maxJny"] = 60;  // line filter is applied on-device; 20 covered only ~15 min at busy stops
   r["req"]["dur"] = 90;
   stationBoardFilter(filter);
-  if (!post(req, filter, doc)) return -1;
+  if (!post(endpoint, req, filter, doc)) return -1;
   return parseStationBoard(doc, csv, out, max);
 }
 
-int hafasSearch(const char* query, JsonDocument& result) {
+int hafasSearch(const char* endpoint, const char* query, JsonDocument& result) {
   JsonDocument req, filter, doc;
   header(req);
   JsonObject r = req["svcReqL"].add<JsonObject>();
@@ -73,7 +52,7 @@ int hafasSearch(const char* query, JsonDocument& result) {
   JsonObject loc = f["res"]["match"]["locL"].add<JsonObject>();
   loc["name"] = true;
   loc["lid"] = true;
-  if (!post(req, filter, doc)) return -1;
+  if (!post(endpoint, req, filter, doc)) return -1;
   JsonObject s = doc["svcResL"][0];
   if (strcmp(s["err"] | "", "OK")) return -1;
   JsonArray outArr = result.to<JsonArray>();
