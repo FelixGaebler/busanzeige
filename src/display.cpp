@@ -1,4 +1,5 @@
 #include "display.h"
+#include "ota.h"  // FW_VERSION
 #include <cstring>
 
 TFT_eSPI tft;
@@ -133,6 +134,7 @@ void drawInfo(const char* ip, const char* ssid, int level) {
   tft.fillScreen(C_ROW1);
   tft.fillRect(0, 0, 320, HEAD_H, C_RED);
   textAt(tft, 10, 26, F_TITLE, C_WHITE, "Info");
+  textAt(tft, 310, 24, F_SMALL, C_WHITE, "Version " FW_VERSION, true);
   textAt(tft, 16, 70, F_SMALL, C_GREY, "Einstellungen im Browser:");
   char url[40];
   snprintf(url, sizeof url, "http://%s/", ip);
