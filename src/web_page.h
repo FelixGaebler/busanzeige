@@ -29,6 +29,9 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 .save:disabled{opacity:.5;cursor:default}
 .status{min-height:1.5em;margin-top:10px;font-weight:600}
 .status.err{color:var(--red)}
+.update{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--muted);font-size:.9rem}
+.update button{font:inherit;font-weight:600;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.update button:disabled{opacity:.5;cursor:default}
 .empty{color:var(--muted);background:var(--card);border-radius:12px;padding:16px}
 @media (prefers-reduced-motion:no-preference){.chip{transition:background .12s,border-color .12s}}
 </style></head>
@@ -47,6 +50,7 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 <div id="stops"></div>
 <button class="save" id="save">Speichern</button>
 <div class="status" id="status" role="status"></div>
+<div class="update"><span id="upd" role="status"></span><button id="updBtn">Nach Updates suchen</button></div>
 </main>
 <script>
 const MAX=4;let stops=[],provider="";const linesOf={};
@@ -102,6 +106,27 @@ $('save').onclick=async()=>{
   $('save').disabled=false;
 };
 
+const UPD={idle:'',checking:'Suche nach Updates …',up_to_date:'Aktuell',available:'Neue Version verfügbar',installing:'Update wird installiert …',failed:'Fehler'};
+let polling=null;
+async function updStatus(){
+  try{const r=await fetch('/api/update');const u=await r.json();
+    let t='Version '+u.version+(UPD[u.state]?' · '+UPD[u.state]:'');
+    if(u.state==='failed'&&u.error)t+=': '+u.error;
+    if(u.state==='up_to_date'&&u.latest)t='Version '+u.version+' · Aktuell';
+    $('upd').textContent=t;
+    const busy=u.state==='checking'||u.state==='installing';
+    $('updBtn').disabled=busy;
+    if(busy&&!polling)polling=setInterval(updStatus,2000);
+    if(!busy&&polling){clearInterval(polling);polling=null}
+  }catch(e){if(polling)$('upd').textContent='Gerät startet neu …'}
+}
+$('updBtn').onclick=async()=>{
+  $('updBtn').disabled=true;
+  try{await fetch('/api/update',{method:'POST'})}catch(e){}
+  $('upd').textContent='Suche nach Updates …';
+  if(!polling)polling=setInterval(updStatus,2000);
+};
+
 $('provider').addEventListener('change',e=>{
   const next=e.target.value;
   if(stops.length&&!confirm('Die Haltestellen werden entfernt. Anbieter wechseln?')){e.target.value=provider;return}
@@ -113,6 +138,6 @@ $('provider').addEventListener('change',e=>{
   try{const r=await fetch('/api/providers');(await r.json()).forEach(p=>$('provider').append(el('option',{value:p.id,textContent:p.name})))}catch(e){}
   try{const r=await fetch('/api/settings');const c=await r.json();stops=c.stops||[];provider=c.provider||''}catch(e){}
   if(provider)$('provider').value=provider;else provider=$('provider').value;
-  render();stops.forEach(loadLines)})();
+  render();stops.forEach(loadLines);updStatus()})();
 </script>
 </body></html>)rawliteral";

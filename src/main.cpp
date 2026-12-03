@@ -3,6 +3,7 @@
 #include <WiFi.h>
 #include <time.h>
 #include "display.h"
+#include "ota.h"
 #include "provider.h"
 #include "store.h"
 #include "touch.h"
@@ -77,6 +78,7 @@ static void fetch() {
   allCount = mergeDepartures(lists, counts, settings.count, all, MAX_STOPS * PER_STOP);
   everFetched = any;
   lastFetchOk = allOk;
+  if (any) otaMarkHealthy();
   Serial.printf("fetch ok=%d n=%d heap=%u stack=%u\n", allOk, allCount, ESP.getFreeHeap(),
                 unsigned(uxTaskGetStackHighWaterMark(nullptr)));
 }
@@ -121,6 +123,11 @@ static void enterBoard() {
 
 void setup() {
   Serial.begin(115200);
+  otaBootCheck();
+#ifdef CRASH_TEST
+  abort();  // release test: proves the rollback
+#endif
+  Serial.printf("busanzeige %s\n", FW_VERSION);
   displayBegin();
   loadBrightness();
   touchBegin();
@@ -142,6 +149,7 @@ void loop() {
   int x, y;
   webLoop();
   if (state == State::WIFI_SETUP) {
+    otaMarkHealthy();  // the setup screen works, so this version is usable
     int r = wifiSetupLoop();
     if (r == SETUP_CONNECTED) enterBoard();
     if (r == SETUP_BACK) state = State::BOARD, showBoard();
@@ -168,6 +176,7 @@ void loop() {
     if (state == State::BOARD) showBoard();
   }
 
+  otaLoop(clockReady());
   if (state == State::BOARD) {
     if (clockReady() && nowMinutes(nullptr) != drawnMinute) showBoard();
     if (touchGet(x, y)) {

@@ -165,3 +165,14 @@ void drawMessage(const char* title, const char* text) {
   textAt(tft, 10, 26, F_TITLE, C_WHITE, title);
   textAt(tft, 16, 110, F_REG, C_TEXT, text);
 }
+
+void drawUpdateProgress(int pct, const char* version) {
+  if (pct == 0) {
+    char t[40];
+    snprintf(t, sizeof t, "Version %s wird geladen", version);
+    drawMessage("Update", t);
+    textAt(tft, 16, 200, F_SMALL, C_GREY, "Bitte nicht ausschalten.");
+    tft.drawRoundRect(16, 130, 288, 24, 6, C_GREY);
+  }
+  tft.fillRoundRect(19, 133, 282 * pct / 100, 18, 4, C_RED);
+}

@@ -1,5 +1,6 @@
 #include "web.h"
 #include <WebServer.h>
+#include "ota.h"
 #include "provider.h"
 #include "store.h"
 #include "web_page.h"
@@ -72,6 +73,21 @@ static void handleLines() {
   sendJson(200, out);
 }
 
+static void handleUpdateGet() {
+  JsonDocument out;
+  const OtaStatus& s = otaStatus();
+  out["version"] = FW_VERSION;
+  out["state"] = otaStateName(s.state);
+  out["latest"] = s.latest;
+  out["error"] = s.error;
+  sendJson(200, out);
+}
+
+static void handleUpdatePost() {
+  otaRequestCheck();
+  server.send(202, "application/json", "{\"ok\":true}");
+}
+
 void webBegin(Settings& s, volatile bool& refreshNow, volatile bool& settingsChanged) {
   live = &s;
   changed = &settingsChanged;
@@ -80,6 +96,8 @@ void webBegin(Settings& s, volatile bool& refreshNow, volatile bool& settingsCha
   server.on("/api/settings", HTTP_GET, handleGetSettings);
   server.on("/api/settings", HTTP_POST, handlePostSettings);
   server.on("/api/providers", HTTP_GET, handleProviders);
+  server.on("/api/update", HTTP_GET, handleUpdateGet);
+  server.on("/api/update", HTTP_POST, handleUpdatePost);
   server.on("/api/search", HTTP_GET, handleSearch);
   server.on("/api/lines", HTTP_GET, handleLines);
   server.onNotFound([] { server.send(404, "text/plain", "Nicht gefunden"); });

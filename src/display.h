@@ -26,6 +26,7 @@ void drawBrightness(int level);  // redraws only the level indicator
 enum class InfoHit { NONE, WIFI, DIMMER, BRIGHTER };
 InfoHit infoHit(int x, int y);
 void drawMessage(const char* title, const char* text);
+void drawUpdateProgress(int pct, const char* version);
 // small helpers shared with the wifi setup screens
 void textAt(TFT_eSPI& g, int x, int y, const uint8_t* font, uint16_t fg, const char* s, bool right = false);
 void button(int x, int y, int w, int h, const char* label, bool primary);
