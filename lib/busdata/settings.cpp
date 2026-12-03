@@ -2,9 +2,11 @@
 #include <ArduinoJson.h>
 #include <cstring>
 #include "departures.h"
+#include "providers.h"
 
 size_t settingsToJson(const Settings& s, char* buf, size_t len) {
   JsonDocument doc;
+  doc["provider"] = providerById(s.provider).id;
   JsonArray stops = doc["stops"].to<JsonArray>();
   for (int i = 0; i < s.count && i < MAX_STOPS; i++) {
     JsonObject o = stops.add<JsonObject>();
@@ -22,6 +24,7 @@ bool settingsFromJson(const char* json, Settings& out) {
   JsonDocument doc;
   if (deserializeJson(doc, json)) return false;
   Settings s{};
+  copyStr(s.provider, providerById(doc["provider"] | "").id, sizeof s.provider);
   for (JsonObject o : doc["stops"].as<JsonArray>()) {
     if (s.count >= MAX_STOPS) break;
     const char* lid = o["lid"] | "";

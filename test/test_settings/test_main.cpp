@@ -88,8 +88,30 @@ void test_overlongLineTokenDropped() {
   TEST_ASSERT_EQUAL_STRING("SEV RB73,81", r.stops[0].lines);
 }
 
+void test_provider_roundtrip() {
+  Settings s{};
+  strcpy(s.provider, "cvag-chemnitz");
+  settingsToJson(s, buf, sizeof buf);
+  Settings r{};
+  TEST_ASSERT_TRUE(settingsFromJson(buf, r));
+  TEST_ASSERT_EQUAL_STRING("cvag-chemnitz", r.provider);
+}
+void test_provider_missing() {
+  Settings r{};
+  TEST_ASSERT_TRUE(settingsFromJson(R"({"stops":[]})", r));
+  TEST_ASSERT_EQUAL_STRING("kvg-kiel", r.provider);
+}
+void test_provider_unknown() {
+  Settings r{};
+  TEST_ASSERT_TRUE(settingsFromJson(R"({"provider":"xyz","stops":[]})", r));
+  TEST_ASSERT_EQUAL_STRING("kvg-kiel", r.provider);
+}
+
 int main() {
   UNITY_BEGIN();
+  RUN_TEST(test_provider_roundtrip);
+  RUN_TEST(test_provider_missing);
+  RUN_TEST(test_provider_unknown);
   RUN_TEST(test_overlongLineTokenDropped);
   RUN_TEST(test_roundtrip);
   RUN_TEST(test_emptyLines);
