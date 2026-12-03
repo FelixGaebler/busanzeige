@@ -5,7 +5,7 @@ constexpr int MAX_STOPS = 4;
 struct Stop {
   char lid[128];
   char name[48];
-  char lines[64];  // "81,62" or "" = all
+  char lines[64];  // "81,62"; "" = no line ticked, stop shows nothing
 };
 struct Settings {
   char provider[24];  // Provider id; "" until loaded, normalized to a known id on load

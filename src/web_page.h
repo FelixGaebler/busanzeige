@@ -73,7 +73,7 @@ function render(){
     all.forEach(l=>{const on=s.lines.includes(l);
       chips.append(el('button',{className:'chip',textContent:l,ariaPressed:String(on),onclick(){s.lines=on?s.lines.filter(x=>x!==l):[...s.lines,l];render()}}))});
     const note=known===undefined?'Linien werden geladen …':known===null?'Linien konnten nicht geladen werden.':
-      s.lines.length?'':'Keine Linie ausgewählt: alle Linien werden angezeigt.';
+      s.lines.length?'':'Keine Linie ausgewählt: Diese Haltestelle wird nicht angezeigt.';
     box.append(el('section',{className:'stop'},
       el('div',{className:'stop-head'},el('span',{className:'stop-name',textContent:s.name}),
         el('button',{className:'link',textContent:'Entfernen',onclick(){stops.splice(i,1);render()}})),

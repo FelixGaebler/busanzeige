@@ -17,7 +17,7 @@ Tests am Mac: `~/.platformio/penv/bin/pio test -e native`
 
 1. Einschalten. Es erscheint die WLAN-Liste. Netzwerk antippen, Passwort eintippen, OK.
 2. Einmal auf den Bildschirm tippen: Die IP-Adresse wird 5 s lang angezeigt.
-3. `http://<ip>/` im Browser öffnen, Haltestelle suchen, Linien anhaken (keine angehakt = alle Linien), Speichern.
+3. `http://<ip>/` im Browser öffnen, Haltestelle suchen, Linien anhaken (nur angehakte Linien werden angezeigt), Speichern.
 
 Über die Info-Ansicht (antippen) → „WLAN ändern“ kommt man zurück zur WLAN-Einrichtung. Dort lässt sich auch die Helligkeit einstellen.
 

@@ -13,7 +13,7 @@ struct Departure {
 
 long localMinutes(int year, int month, int day, int hour, int minute);
 long hafasMinutes(const char* yyyymmdd, const char* hafasTime);  // "HHMMSS" or "DDHHMMSS"
-bool lineAllowed(const char* line, const char* allowedCsv);        // "" = all
+bool lineAllowed(const char* line, const char* allowedCsv);        // "" = all (used for /api/lines; settings treat "" as none)
 void stationBoardFilter(JsonDocument& filter);
 int parseStationBoard(JsonDocument& doc, const char* allowedCsv, Departure* out, int max);  // -1 if err != OK
 long effectiveMin(const Departure& d);

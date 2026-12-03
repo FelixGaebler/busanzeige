@@ -59,6 +59,11 @@ static void fetch() {
   static Departure buf[PER_STOP];  // static: keep off the 8 KB loop stack
   bool allOk = true;
   for (int i = 0; i < settings.count; i++) {
+    if (!*settings.stops[i].lines) {  // no line ticked = show nothing from this stop (user decision)
+      perStopCount[i] = 0;
+      perStopOk[i] = true;
+      continue;
+    }
     uint32_t t = millis();
     int got = providerBoard(providerById(settings.provider), settings.stops[i].lid, settings.stops[i].lines, buf, PER_STOP);
     Serial.printf("stop %d: %d in %u ms\n", i, got, unsigned(millis() - t));
@@ -90,10 +95,12 @@ static void resetStopCache() {
 
 static void showBoard() {
   if (!clockReady()) return drawMessage("Abfahrten", "Uhrzeit wird geladen ...");
-  if (settings.count == 0) {
+  bool anyLines = false;
+  for (int i = 0; i < settings.count; i++) anyLines |= *settings.stops[i].lines != 0;
+  if (!anyLines) {
     char url[48];
     snprintf(url, sizeof url, "http://%s/", WiFi.localIP().toString().c_str());
-    return drawMessage("Keine Haltestelle", url);
+    return drawMessage(settings.count ? "Keine Linie ausgewählt" : "Keine Haltestelle", url);
   }
   char hhmm[6];
   long now = nowMinutes(hhmm);

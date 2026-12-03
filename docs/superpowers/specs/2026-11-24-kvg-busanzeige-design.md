@@ -60,7 +60,7 @@ NAH.SH HAFAS mgate, die gleichen Daten wie bei `public-transport/nahsh-hafas` un
 
 ## Meine Entscheidungen (korrigierbar)
 - 5 Abfahrtszeilen, Aktualisierung alle 30 s, bis zu 4 Haltestellen.
-- Keine angehakte Linie bedeutet „alle Linien“.
+- ~~Keine angehakte Linie bedeutet „alle Linien“.~~ Geändert am 03.12.2026 auf Wunsch des Nutzers: Keine angehakte Linie bedeutet „nichts von dieser Haltestelle anzeigen“.
 - Die Weboberfläche ist eine einzelne HTML-Seite, die als String in der Firmware liegt. Es gibt kein Dateisystem.
 - Touch-Kalibrierung mit festen Werten für das CYD, die bei Bedarf einmalig angepasst werden.
 
