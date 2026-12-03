@@ -19,7 +19,13 @@ static bool requested = false, healthyMarked = false;
 static int lastCheckYday = -1;
 
 const OtaStatus& otaStatus() { return status; }
-void otaRequestCheck() { requested = true; }
+static unsigned long lastRequest = 0;
+void otaRequestCheck() {
+  // any page in the LAN can POST here; don't let it keep the display busy
+  if (lastRequest && millis() - lastRequest < 60000) return;
+  lastRequest = millis();
+  requested = true;
+}
 
 const char* otaStateName(OtaState s) {
   switch (s) {
@@ -154,7 +160,7 @@ static void checkAndInstall() {
   ESP.restart();
 }
 
-void otaLoop(bool clockReady) {
+bool otaLoop(bool clockReady) {
   bool nightly = false;
   if (clockReady && millis() > BOOT_GRACE_MS) {
     time_t t = time(nullptr);
@@ -163,7 +169,8 @@ void otaLoop(bool clockReady) {
     nightly = tm.tm_hour == 3 && tm.tm_yday != lastCheckYday;
     if (nightly) lastCheckYday = tm.tm_yday;
   }
-  if (!requested && !nightly) return;
+  if (!requested && !nightly) return false;
   requested = false;
   checkAndInstall();
+  return true;
 }

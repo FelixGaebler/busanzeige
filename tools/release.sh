@@ -3,7 +3,7 @@
 # Usage: tools/release.sh 1.0.1   (add CRASH_TEST=1 to build a rollback test release)
 set -euo pipefail
 V="${1:?Version angeben, z. B. tools/release.sh 1.0.1}"
-[[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-z0-9]+)?$ ]] || { echo "Version muss X.Y.Z sein"; exit 1; }
+[[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version muss X.Y.Z sein"; exit 1; }
 cd "$(dirname "$0")/.."
 REPO=FelixGaebler/busanzeige
 PIO=~/.platformio/penv/bin/pio

@@ -23,6 +23,8 @@ static void handleGetSettings() {
 }
 
 static void handlePostSettings() {
+  // JSON content type forces a CORS preflight, so other websites can't change settings
+  if (!server.header("Content-Type").startsWith("application/json")) return server.send(415, "application/json", "{\"ok\":false}");
   Settings s;
   if (!settingsFromJson(server.arg("plain").c_str(), s)) return server.send(400, "application/json", "{\"ok\":false}");
   if (!saveSettings(s)) return server.send(500, "application/json", "{\"ok\":false}");
@@ -101,6 +103,8 @@ void webBegin(Settings& s, volatile bool& refreshNow, volatile bool& settingsCha
   server.on("/api/search", HTTP_GET, handleSearch);
   server.on("/api/lines", HTTP_GET, handleLines);
   server.onNotFound([] { server.send(404, "text/plain", "Nicht gefunden"); });
+  static const char* headers[] = {"Content-Type"};
+  server.collectHeaders(headers, 1);
   server.begin();
 }
 

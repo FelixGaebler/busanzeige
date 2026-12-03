@@ -4,7 +4,7 @@
 
 int efaBoard(const char* base, const char* stopId, const char* csv, long off, Departure* out, int max) {
   String url = String(base) +
-               "XML_DM_REQUEST?outputFormat=rapidJSON&type_dm=stop&mode=direct&useRealtime=1&limit=40&name_dm=" +
+               "XML_DM_REQUEST?outputFormat=rapidJSON&type_dm=stop&mode=direct&useRealtime=1&limit=100&name_dm=" +
                urlEncode(stopId);
   JsonDocument filter, doc;
   efaDepartureFilter(filter);

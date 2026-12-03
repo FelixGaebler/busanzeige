@@ -183,7 +183,9 @@ void loop() {
     if (state == State::BOARD) showBoard();
   }
 
-  otaLoop(clockReady());
+  // a version that runs 90 s without crashing is usable, even if the provider is down
+  if (millis() > 90000) otaMarkHealthy();
+  if (otaLoop(clockReady()) && state == State::BOARD) showBoard();  // repaint over a failed update screen
   if (state == State::BOARD) {
     if (clockReady() && nowMinutes(nullptr) != drawnMinute) showBoard();
     if (touchGet(x, y)) {
