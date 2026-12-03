@@ -1,6 +1,6 @@
-# KVG-Busanzeige (ESP32 „Cheap Yellow Display“)
+# Busanzeige (ESP32 „Cheap Yellow Display“)
 
-Live-Abfahrten der KVG Kiel auf dem ESP32-2432S028R (2,8", ILI9341, Touch), mit Verspätungen.
+Live-Abfahrten des Nahverkehrs auf dem ESP32-2432S028R (2,8", ILI9341, Touch), mit Verspätungen. Unterstützte Anbieter: **KVG Kiel** und **CVAG Chemnitz**. Updates kommen automatisch über GitHub-Releases.
 
 ## Flashen
 
@@ -19,7 +19,9 @@ Tests am Mac: `~/.platformio/penv/bin/pio test -e native`
 2. Einmal auf den Bildschirm tippen: Die IP-Adresse wird 5 s lang angezeigt.
 3. `http://<ip>/` im Browser öffnen, Haltestelle suchen, Linien anhaken (keine angehakt = alle Linien), Speichern.
 
-Über die Info-Ansicht (antippen) → „WLAN ändern“ kommt man zurück zur WLAN-Einrichtung.
+Über die Info-Ansicht (antippen) → „WLAN ändern“ kommt man zurück zur WLAN-Einrichtung. Dort lässt sich auch die Helligkeit einstellen.
+
+Die erste Installation läuft per USB (`pio run -e cyd -t upload`), danach kommen Updates übers Internet.
 
 ## Anzeige
 
@@ -29,9 +31,24 @@ Tests am Mac: `~/.platformio/penv/bin/pio test -e native`
 - „fällt aus“: Die Fahrt fällt aus.
 - „offline“ / „veraltet“ in der Kopfzeile: Das WLAN ist weg bzw. der letzte Abruf ist fehlgeschlagen.
 
-## Datenquelle
+## Anbieter
 
-NAH.SH HAFAS (`https://nahsh.hafas.cloud/gate`), wie bei [hafas-client](https://github.com/public-transport/hafas-client) (Profil `nahsh`). Der Zugangsschlüssel ist **inoffiziell** und aus der App ausgelesen. Wenn plötzlich nur noch „Keine Daten“ erscheint, die Konstanten `ENDPOINT` und `AID` in [src/hafas.cpp](src/hafas.cpp) mit dem aktuellen `hafas-client`-Profil (`p/nahsh/base.js`) vergleichen.
+| Anbieter | Protokoll | Quelle |
+|---|---|---|
+| KVG Kiel | HAFAS | NAH.SH (`https://nahsh.hafas.cloud/gate`), **inoffizieller** App-Schlüssel wie in [hafas-client](https://github.com/public-transport/hafas-client) (`p/nahsh`). Funktioniert nichts mehr, `AID` in [src/hafas.cpp](src/hafas.cpp) mit dem aktuellen Profil vergleichen. |
+| CVAG Chemnitz | EFA | VVO-EFA für den VMS (`https://efa.vvo-online.de/VMSSL3/`), ohne Schlüssel. Echtzeit mehr als 120 min nach Plan wird als Datenfehler verworfen. |
+
+**Neuen Anbieter hinzufügen** (HAFAS oder EFA): eine Zeile in [lib/busdata/providers.cpp](lib/busdata/providers.cpp), dann ein Release veröffentlichen. Die Geräte holen es sich selbst. Für einen weiteren HAFAS-Anbieter braucht der Client zusätzlich dessen `client`/`aid` (siehe Kommentar in `src/hafas.cpp`).
+
+## Updates
+
+- Das Gerät prüft täglich zwischen 3 und 4 Uhr `releases/latest/download/manifest.json` dieses Repos, außerdem über den Button „Nach Updates suchen“ unten in der Weboberfläche.
+- Die Firmware wird per HTTPS mit Zertifikatsprüfung geladen (Mozilla-Root-Zertifikate in [data/cert/](data/cert/)) und per MD5 geprüft. Ein abgebrochener Download ändert nichts.
+- Startet eine neue Version dreimal, ohne einmal Abfahrten zu laden oder die WLAN-Einrichtung zu zeigen, bootet das Gerät die vorherige Version.
+
+**Release veröffentlichen:** `tools/release.sh 1.2.3`. Das Skript baut die Firmware, erzeugt `manifest.json`, setzt den Tag und erstellt das GitHub-Release.
+
+**Zertifikate erneuern** (alle paar Jahre): `https://curl.se/ca/cacert.pem` laden, `~/.platformio/penv/bin/python tools/gen_crt_bundle.py -i cacert.pem` ausführen und die erzeugte `x509_crt_bundle` als `data/cert/x509_crt_bundle.bin` einchecken.
 
 ## Hardware-Anpassungen
 
