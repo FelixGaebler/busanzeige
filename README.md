@@ -44,9 +44,9 @@ Die erste Installation läuft per USB (`pio run -e cyd -t upload`), danach komme
 
 - Das Gerät prüft täglich zwischen 3 und 4 Uhr `releases/latest/download/manifest.json` dieses Repos, außerdem über den Button „Nach Updates suchen“ unten in der Weboberfläche.
 - Die Firmware wird per HTTPS mit Zertifikatsprüfung geladen (Mozilla-Root-Zertifikate in [data/cert/](data/cert/)) und per MD5 geprüft. Ein abgebrochener Download ändert nichts.
-- Startet eine neue Version dreimal, ohne einmal Abfahrten zu laden oder die WLAN-Einrichtung zu zeigen, bootet das Gerät die vorherige Version.
+- Startet eine neue Version dreimal neu, bevor sie Abfahrten geladen, die WLAN-Einrichtung gezeigt oder 90 s durchgehalten hat, bootet das Gerät die vorherige Version. Diese Versionsnummer installiert es danach nie wieder, also für jede Korrektur eine neue Nummer vergeben.
 
-**Release veröffentlichen:** `tools/release.sh 1.2.3`. Das Skript baut die Firmware, erzeugt `manifest.json`, setzt den Tag und erstellt das GitHub-Release.
+**Release veröffentlichen:** auf `main`, alles gepusht, dann `tools/release.sh 1.2.3`. Das Skript prüft das und pusht nur den Tag `v1.2.3`. GitHub ([.github/workflows/release.yml](.github/workflows/release.yml)) führt die Tests aus, baut die Firmware aus genau diesem Tag, erzeugt `manifest.json` und erstellt das Release. Tags, die nicht auf `main` liegen, werden abgelehnt.
 
 **Zertifikate erneuern** (alle paar Jahre): `https://curl.se/ca/cacert.pem` laden, `~/.platformio/penv/bin/python tools/gen_crt_bundle.py -i cacert.pem` ausführen und die erzeugte `x509_crt_bundle` als `data/cert/x509_crt_bundle.bin` einchecken.
 
