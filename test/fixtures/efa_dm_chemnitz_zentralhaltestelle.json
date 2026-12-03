@@ -1,0 +1,161 @@
+{
+ "version": "11.0.6.72",
+ "stopEvents": [
+  {
+   "departureTimePlanned": "2026-12-03T10:49:00Z",
+   "departureTimeEstimated": "2026-12-03T16:47:30Z",
+   "realtimeStatus": [
+    "MONITORED"
+   ],
+   "transportation": {
+    "number": "5",
+    "destination": {
+     "name": "Chemnitz, Hutholz"
+    }
+   }
+  },
+  {
+   "departureTimePlanned": "2026-12-03T11:51:00Z",
+   "departureTimeEstimated": "2026-12-03T17:35:00Z",
+   "realtimeStatus": [
+    "MONITORED"
+   ],
+   "transportation": {
+    "number": "4",
+    "destination": {
+     "name": "Chemnitz, Hauptbahnhof"
+    }
+   }
+  },
+  {
+   "departureTimePlanned": "2026-12-03T12:35:00Z",
+   "departureTimeEstimated": "2026-12-03T18:33:48Z",
+   "realtimeStatus": [
+    "MONITORED"
+   ],
+   "transportation": {
+    "number": "3",
+    "destination": {
+     "name": "Chemnitz, Hauptbahnhof"
+    }
+   }
+  },
+  {
+   "departureTimePlanned": "2026-12-03T14:36:00Z",
+   "departureTimeEstimated": "2026-12-03T14:47:06Z",
+   "realtimeStatus": [
+    "MONITORED"
+   ],
+   "transportation": {
+    "number": "31",
+    "destination": {
+     "name": "Chemnitz, Yorckgebiet"
+    }
+   }
+  },
+  {
+   "departureTimePlanned": "2026-12-03T14:38:00Z",
+   "departureTimeEstimated": "2026-12-03T14:42:00Z",
+   "realtimeStatus": [
+    "MONITORED"
+   ],
+   "transportation": {
+    "number": "1",
+    "destination": {
+     "name": "Chemnitz, Schönau"
+    }
+   }
+  },
+  {
+   "departureTimePlanned": "2026-12-03T14:38:00Z",
+   "departureTimeEstimated": "2026-12-03T14:41:18Z",
+   "realtimeStatus": [
+    "MONITORED"
+   ],
+   "transportation": {
+    "number": "21",
+    "destination": {
+     "name": "Röhrsdorf, Chemnitz Center"
+    }
+   }
+  },
+  {
+   "departureTimePlanned": "2026-12-03T14:38:00Z",
+   "departureTimeEstimated": "2026-12-03T14:43:54Z",
+   "realtimeStatus": [
+    "MONITORED"
+   ],
+   "transportation": {
+    "number": "32",
+    "destination": {
+     "name": "Chemnitz, Dresdner Str"
+    }
+   }
+  },
+  {
+   "departureTimePlanned": "2026-12-03T14:39:00Z",
+   "departureTimeEstimated": "2026-12-03T14:43:54Z",
+   "realtimeStatus": [
+    "MONITORED"
+   ],
+   "transportation": {
+    "number": "51",
+    "destination": {
+     "name": "Chemnitz, Yorckgebiet"
+    }
+   }
+  },
+  {
+   "departureTimePlanned": "2026-12-03T14:39:00Z",
+   "departureTimeEstimated": "2026-12-03T14:41:30Z",
+   "realtimeStatus": [
+    "MONITORED"
+   ],
+   "transportation": {
+    "number": "526",
+    "destination": {
+     "name": "Limbach-Oberfrohna, Lutherkirche"
+    }
+   }
+  },
+  {
+   "departureTimePlanned": "2026-12-03T14:39:00Z",
+   "departureTimeEstimated": "2026-12-03T14:40:30Z",
+   "realtimeStatus": [
+    "MONITORED"
+   ],
+   "transportation": {
+    "number": "21",
+    "destination": {
+     "name": "Chemnitz, Ebersdorf"
+    }
+   }
+  },
+  {
+   "departureTimePlanned": "2026-12-03T14:40:00Z",
+   "departureTimeEstimated": "2026-12-03T14:44:06Z",
+   "realtimeStatus": [
+    "MONITORED"
+   ],
+   "transportation": {
+    "number": "4",
+    "destination": {
+     "name": "Chemnitz, Hauptbahnhof"
+    }
+   }
+  },
+  {
+   "departureTimePlanned": "2026-12-03T14:40:00Z",
+   "departureTimeEstimated": "2026-12-03T14:42:42Z",
+   "realtimeStatus": [
+    "MONITORED"
+   ],
+   "transportation": {
+    "number": "2",
+    "destination": {
+     "name": "Chemnitz, Bernsdorf"
+    }
+   }
+  }
+ ]
+}

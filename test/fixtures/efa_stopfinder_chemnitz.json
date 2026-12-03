@@ -1,0 +1,34 @@
+{
+ "locations": [
+  {
+   "id": "de:14511:48201",
+   "name": "Einsiedel (Chemnitz), Bahnhof",
+   "type": "stop"
+  },
+  {
+   "id": "de:14511:30622",
+   "name": "Wittgensdorf (Chemnitz), Ob Bf",
+   "type": "stop"
+  },
+  {
+   "id": "de:14511:30062",
+   "name": "Chemnitz, Hauptbahnhof",
+   "type": "stop"
+  },
+  {
+   "id": "de:14511:30435",
+   "name": "Chemnitz, Bahnhof Siegmar",
+   "type": "stop"
+  },
+  {
+   "id": "de:14511:20060",
+   "name": "Chemnitz, Omnibusbahnhof",
+   "type": "stop"
+  },
+  {
+   "id": "de:14511:55979",
+   "name": "Chemnitz, Bahnhof Schönau",
+   "type": "stop"
+  }
+ ]
+}
