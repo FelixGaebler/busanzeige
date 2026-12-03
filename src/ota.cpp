@@ -48,11 +48,12 @@ void otaBootCheck() {
   }
   p.putBool("pending", false);
   p.putInt("boots", 0);
+  p.putString("bad", p.getString("tried", ""));  // never auto-install this version again
   p.end();
   const esp_partition_t* prev = esp_ota_get_next_update_partition(nullptr);
   esp_app_desc_t desc;
   if (prev && esp_ota_get_partition_description(prev, &desc) == ESP_OK) {
-    Serial.printf("ota: %d unhealthy boots, back to %s\n", boots, desc.version);
+    Serial.printf("ota: %d unhealthy boots, back to previous app (%s)\n", boots, desc.project_name);
     esp_ota_set_boot_partition(prev);
     ESP.restart();
   }
@@ -99,6 +100,11 @@ static void checkAndInstall() {
     status.state = OtaState::UP_TO_DATE;
     return;
   }
+  Preferences prefs;
+  prefs.begin("ota", true);
+  String bad = prefs.getString("bad", "");
+  prefs.end();
+  if (bad == m.version) return fail("Neue Version startet nicht, übersprungen");
 
   status.state = OtaState::INSTALLING;
   drawUpdateProgress(0, m.version);
@@ -141,6 +147,7 @@ static void checkAndInstall() {
   p.begin("ota", false);
   p.putBool("pending", true);
   p.putInt("boots", 0);
+  p.putString("tried", m.version);
   p.end();
   drawMessage("Update installiert", "Neustart ...");
   delay(1000);
