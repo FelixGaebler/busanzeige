@@ -62,10 +62,12 @@ static void handleSearch() {
 }
 
 static void handleLines() {
-  static Departure deps[20];
+  // look far ahead (up to 100 departures), so rare lines like night buses can be ticked too
+  constexpr int MAX = 100;
+  static Departure deps[MAX];
   String lid = server.arg("lid");
   if (lid.isEmpty()) return server.send(400, "application/json", "[]");
-  int n = providerBoard(requestProvider(), lid.c_str(), "", deps, 20);
+  int n = providerBoard(requestProvider(), lid.c_str(), "", deps, MAX);
   if (n < 0) return server.send(502, "application/json", "[]");
   char lines[20][LINE_LEN];
   int u = uniqueLines(deps, n, lines, 20);
