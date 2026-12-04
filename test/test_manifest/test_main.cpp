@@ -36,6 +36,9 @@ void test_compare() {
   TEST_ASSERT_TRUE(compareVersions("0.0.0-dev", "0.0.1") < 0);
   TEST_ASSERT_TRUE(compareVersions("2.0", "1.9.9") > 0);
   TEST_ASSERT_TRUE(compareVersions("1.0.1", "1.0.2-crash") < 0);
+  TEST_ASSERT_TRUE(compareVersions("1.11", "1.0.10") > 0);  // switch to two-part versions
+  TEST_ASSERT_TRUE(compareVersions("1.12", "1.11") > 0);
+  TEST_ASSERT_TRUE(compareVersions("0.0-dev", "1.11") < 0);
 }
 
 int main() {

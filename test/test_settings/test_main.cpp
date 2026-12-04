@@ -107,6 +107,18 @@ void test_provider_unknown() {
   TEST_ASSERT_EQUAL_STRING("kvg-kiel", r.provider);
 }
 
+void test_hide() {
+  Settings r{};
+  TEST_ASSERT_TRUE(settingsFromJson(R"({"stops":[],"hide":["Bochum","","a,b","Chemnitz,"]})", r));
+  TEST_ASSERT_EQUAL_STRING("Bochum", r.hide);
+  TEST_ASSERT_TRUE(settingsFromJson(R"({"stops":[],"hide":["Bochum","Kiel"]})", r));
+  TEST_ASSERT_EQUAL_STRING("Bochum,Kiel", r.hide);
+  char buf[512];
+  settingsToJson(r, buf, sizeof buf);
+  TEST_ASSERT_NOT_NULL(strstr(buf, "\"hide\":[\"Bochum\",\"Kiel\"]"));
+  TEST_ASSERT_TRUE(settingsFromJson(R"({"stops":[]})", r));  // old saved settings
+  TEST_ASSERT_EQUAL_STRING("", r.hide);
+}
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_provider_roundtrip);
@@ -121,5 +133,6 @@ int main() {
   RUN_TEST(test_brokenJson);
   RUN_TEST(test_missingLid);
   RUN_TEST(test_utf8Truncate);
+  RUN_TEST(test_hide);
   return UNITY_END();
 }

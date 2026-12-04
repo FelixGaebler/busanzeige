@@ -17,7 +17,7 @@ static void sendJson(int code, JsonDocument& doc) {
 }
 
 static void handleGetSettings() {
-  static char buf[1024];
+  static char buf[1536];
   settingsToJson(*live, buf, sizeof buf);
   server.send(200, "application/json", buf);
 }

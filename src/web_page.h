@@ -11,7 +11,7 @@ header{background:var(--red);color:#fff;padding:18px 20px}
 header h1{margin:0 auto;max-width:480px;font-size:1.6rem;font-weight:800;letter-spacing:-.01em}
 main{max-width:480px;margin:0 auto;padding:20px}
 h2{font-size:1.05rem;margin:28px 0 10px}
-select,input[type=search]{width:100%;font:inherit;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fff}
+select,input[type=search],input[type=text]{width:100%;font:inherit;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:#fff}
 select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid #2F6FB2;outline-offset:2px}
 .results{list-style:none;margin:6px 0 0;padding:0}
 .results button{width:100%;text-align:left;font:inherit;background:#fff;border:0;border-bottom:1px solid var(--bg);padding:11px 14px;cursor:pointer}
@@ -48,6 +48,9 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 
 <h2>Angezeigte Haltestellen</h2>
 <div id="stops"></div>
+<h2>Ziele kürzen</h2>
+<input type="text" id="hide" placeholder="z. B. Bochum, Chemnitz" autocomplete="off" aria-label="Wörter, die aus den Zielen entfernt werden">
+<p class="note">Diese Wörter werden aus den Zielen auf der Anzeige entfernt, mehrere mit Komma trennen. Aus „Bochum Blankensteiner Str.“ wird so „Blankensteiner Str.“.</p>
 <button class="save" id="save">Speichern</button>
 <div class="status" id="status" role="status"></div>
 <div class="update"><span id="upd" role="status"></span><button id="updBtn">Nach Updates suchen</button></div>
@@ -100,7 +103,7 @@ async function search(){
 
 $('save').onclick=async()=>{
   $('save').disabled=true;setStatus('');
-  try{const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider,stops})});
+  try{const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider,stops,hide:$('hide').value.split(',').map(w=>w.trim()).filter(Boolean)})});
     if(!r.ok)throw 0;setStatus('Gespeichert. Die Anzeige aktualisiert sich gleich.')}
   catch(e){setStatus('Speichern fehlgeschlagen. Ist die Busanzeige noch im WLAN?',true)}
   $('save').disabled=false;
@@ -136,7 +139,7 @@ $('provider').addEventListener('change',e=>{
 
 (async()=>{
   try{const r=await fetch('/api/providers');(await r.json()).forEach(p=>$('provider').append(el('option',{value:p.id,textContent:p.name})))}catch(e){}
-  try{const r=await fetch('/api/settings');const c=await r.json();stops=c.stops||[];provider=c.provider||''}catch(e){}
+  try{const r=await fetch('/api/settings');const c=await r.json();stops=c.stops||[];provider=c.provider||'';$('hide').value=(c.hide||[]).join(', ')}catch(e){}
   if(provider)$('provider').value=provider;else provider=$('provider').value;
   render();stops.forEach(loadLines);updStatus()})();
 </script>

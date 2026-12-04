@@ -1,7 +1,9 @@
 #include "departures.h"
 #include <algorithm>
 #include <cstdlib>
+#include <cctype>
 #include <cstring>
+#include <strings.h>
 
 void copyStr(char* dst, const char* src, size_t size) {
   if (!size) return;
@@ -146,4 +148,35 @@ int mergeDepartures(const Departure* const* lists, const int* counts, int nLists
     }
   sortDepartures(out, n);
   return n;
+}
+
+static bool wordByte(unsigned char c) { return isalnum(c) || c >= 0x80; }  // UTF-8 letters like ü count as word
+
+void hideWords(char* s, const char* csv) {
+  if (!s || !csv || !*csv) return;
+  char out[64], tmp[64];
+  copyStr(out, s, sizeof out);
+  copyStr(tmp, csv, sizeof tmp);
+  for (char* w = strtok(tmp, ","); w; w = strtok(nullptr, ",")) {
+    while (*w == ' ') w++;
+    size_t n = strlen(w);
+    while (n && w[n - 1] == ' ') w[--n] = 0;
+    if (!n) continue;
+    for (char* p = out; *p;) {
+      bool hit = !strncasecmp(p, w, n) && (p == out || !wordByte(p[-1])) && !wordByte(p[n]);
+      if (hit) memmove(p, p + n, strlen(p + n) + 1);
+      else p++;
+    }
+  }
+  // tidy up: no leading/trailing separators, single spaces
+  char clean[64];
+  size_t k = 0;
+  for (const char* p = out; *p; p++) {
+    if (*p == ' ' && (k == 0 || clean[k - 1] == ' ')) continue;
+    if ((*p == ',' || *p == '-') && k == 0) continue;
+    clean[k++] = *p;
+  }
+  while (k && (clean[k - 1] == ' ' || clean[k - 1] == ',' || clean[k - 1] == '-')) k--;
+  clean[k] = 0;
+  if (k) copyStr(s, clean, strlen(s) + 1);
 }

@@ -72,6 +72,7 @@ static void fetch() {
       allOk = false;  // keep that stop's previous departures
       continue;
     }
+    for (int k = 0; k < got; k++) hideWords(buf[k].dest, settings.hide);
     memcpy(perStop[i], buf, sizeof(Departure) * got);
     perStopCount[i] = got;
     perStopOk[i] = true;

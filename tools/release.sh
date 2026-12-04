@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Publish a firmware release: checks, then pushes tag vX.Y.Z. GitHub builds and publishes it
+# Publish a firmware release: checks, then pushes tag vX.Y. GitHub builds and publishes it
 # (.github/workflows/release.yml); devices pick it up over the internet.
-# Usage: tools/release.sh 1.0.1
+# Usage: tools/release.sh 1.12
 set -euo pipefail
-V="${1:?Version angeben, z. B. tools/release.sh 1.0.1}"
-[[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version muss X.Y.Z sein"; exit 1; }
+V="${1:?Version angeben, z. B. tools/release.sh 1.12}"
+[[ "$V" =~ ^[0-9]+\.[0-9]+$ ]] || { echo "Version muss X.Y sein, z. B. 1.12"; exit 1; }
 cd "$(dirname "$0")/.."
 [ "$(git branch --show-current)" = main ] || { echo "Releases nur von main"; exit 1; }
 [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "Arbeitsverzeichnis nicht sauber"; exit 1; }

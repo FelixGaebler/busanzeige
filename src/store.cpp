@@ -15,7 +15,7 @@ void loadSettings(Settings& s) {
 }
 
 bool saveSettings(const Settings& s) {
-  static char buf[1024];
+  static char buf[1536];
   size_t n = settingsToJson(s, buf, sizeof buf);
   if (!n || n >= sizeof buf - 1) return false;
   Preferences p;

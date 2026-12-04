@@ -172,6 +172,22 @@ void test_merge_keepsPerStop() {
   TEST_ASSERT_EQUAL(2, mergeDepartures(lists, counts, 2, out, 2));
 }
 
+static void checkHide(const char* in, const char* csv, const char* want) {
+  char s[40];
+  strcpy(s, in);
+  hideWords(s, csv);
+  TEST_ASSERT_EQUAL_STRING(want, s);
+}
+void test_hideWords() {
+  checkHide("Bochum Blankensteiner Str.", "Bochum", "Blankensteiner Str.");
+  checkHide("Chemnitz, Yorckgebiet", "chemnitz", "Yorckgebiet");
+  checkHide("Castrop-Rauxel Münsterplatz", " Castrop-Rauxel ", "Münsterplatz");
+  checkHide("Bochum Hbf über Hiltrop", "Kiel, Bochum", "Hbf über Hiltrop");
+  checkHide("Bochumer Str.", "Bochum", "Bochumer Str.");  // only whole words
+  checkHide("Bochum", "Bochum", "Bochum");                // never empty
+  checkHide("Kiel Hbf", "", "Kiel Hbf");
+  checkHide("Hbf Kiel", "Kiel", "Hbf");
+}
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_parse_longLineName);
@@ -194,5 +210,6 @@ int main() {
   RUN_TEST(test_delay_early);
   RUN_TEST(test_sort);
   RUN_TEST(test_uniqueLines);
+  RUN_TEST(test_hideWords);
   return UNITY_END();
 }

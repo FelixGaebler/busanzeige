@@ -23,3 +23,6 @@ int uniqueLines(const Departure* d, int n, char out[][LINE_LEN], int max);
 // merges per-stop lists (each any order) into out, sorted; returns count (<= max)
 int mergeDepartures(const Departure* const* lists, const int* counts, int nLists, Departure* out, int max);
 void copyStr(char* dst, const char* src, size_t size);  // truncating, UTF-8 safe, always terminated
+// Removes whole words from csv ("Bochum,Chemnitz", case-insensitive) out of s, e.g. "Chemnitz, Yorckgebiet" -> "Yorckgebiet".
+// Leaves s unchanged if nothing would remain.
+void hideWords(char* s, const char* csv);

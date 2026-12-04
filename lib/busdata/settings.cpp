@@ -17,6 +17,10 @@ size_t settingsToJson(const Settings& s, char* buf, size_t len) {
     copyStr(tmp, s.stops[i].lines, sizeof tmp);
     for (char* t = strtok(tmp, ","); t; t = strtok(nullptr, ",")) lines.add(t);
   }
+  JsonArray hide = doc["hide"].to<JsonArray>();
+  char tmp[64];
+  copyStr(tmp, s.hide, sizeof tmp);
+  for (char* t = strtok(tmp, ","); t; t = strtok(nullptr, ",")) hide.add(t);
   return serializeJson(doc, buf, len);
 }
 
@@ -41,6 +45,15 @@ bool settingsFromJson(const char* json, Settings& out) {
       strcpy(st.lines + used, l);
       used += strlen(l);
     }
+  }
+  size_t used = 0;
+  for (const char* w : doc["hide"].as<JsonArray>()) {
+    if (!w || !*w || strchr(w, ',')) continue;
+    size_t need = strlen(w) + (used ? 1 : 0);
+    if (used + need >= sizeof s.hide) break;  // keep only whole words
+    if (used) s.hide[used++] = ',';
+    strcpy(s.hide + used, w);
+    used += strlen(w);
   }
   out = s;
   return true;

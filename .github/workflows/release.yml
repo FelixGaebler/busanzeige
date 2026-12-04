@@ -1,4 +1,4 @@
-# Builds the firmware from a pushed tag vX.Y.Z and publishes it as the release the devices install.
+# Builds the firmware from a pushed tag vX.Y and publishes it as the release the devices install.
 name: release
 on:
   push:
@@ -18,7 +18,7 @@ jobs:
       - name: Check tag
         run: |
           V="${GITHUB_REF_NAME#v}"
-          [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Tag muss vX.Y.Z sein"; exit 1; }
+          [[ "$V" =~ ^[0-9]+\.[0-9]+$ ]] || { echo "Tag muss vX.Y sein"; exit 1; }
           # only code that is on main reaches the devices
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "Tag liegt nicht auf main"; exit 1; }
           echo "V=$V" >> "$GITHUB_ENV"

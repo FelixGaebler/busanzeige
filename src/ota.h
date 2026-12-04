@@ -1,6 +1,6 @@
 #pragma once
 #ifndef FW_VERSION
-#define FW_VERSION "0.0.0-dev"
+#define FW_VERSION "0.0-dev"
 #endif
 
 enum class OtaState { IDLE, CHECKING, UP_TO_DATE, AVAILABLE, INSTALLING, FAILED };
