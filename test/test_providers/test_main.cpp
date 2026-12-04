@@ -18,6 +18,12 @@ void test_cvag() {
   TEST_ASSERT_EQUAL_STRING("https://efa.vvo-online.de/VMSSL3/", p.endpoint);
   TEST_ASSERT_EQUAL_STRING("CVAG Chemnitz", p.name);
 }
+void test_vrr() {
+  const Provider& p = providerById("vrr");
+  TEST_ASSERT_EQUAL_STRING("vrr", p.id);
+  TEST_ASSERT_TRUE(p.protocol == Protocol::EFA);
+  TEST_ASSERT_EQUAL_STRING("https://efa.vrr.de/vrr/", p.endpoint);
+}
 void test_ids_unique() {
   TEST_ASSERT_TRUE(providerCount() >= 2);
   for (int i = 0; i < providerCount(); i++)
@@ -28,6 +34,7 @@ int main() {
   UNITY_BEGIN();
   RUN_TEST(test_default_is_kvg);
   RUN_TEST(test_cvag);
+  RUN_TEST(test_vrr);
   RUN_TEST(test_ids_unique);
   return UNITY_END();
 }

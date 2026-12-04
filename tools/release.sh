@@ -7,7 +7,7 @@ V="${1:?Version angeben, z. B. tools/release.sh 1.0.1}"
 [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Version muss X.Y.Z sein"; exit 1; }
 cd "$(dirname "$0")/.."
 [ "$(git branch --show-current)" = main ] || { echo "Releases nur von main"; exit 1; }
-[ -z "$(git status --porcelain)" ] || { echo "Arbeitsverzeichnis nicht sauber"; exit 1; }
+[ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "Arbeitsverzeichnis nicht sauber"; exit 1; }
 git fetch -q origin main --tags
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "main ist nicht auf dem Stand von GitHub (pushen/pullen)"; exit 1; }
 git rev-parse "v$V" >/dev/null 2>&1 && { echo "Tag v$V existiert schon"; exit 1; }

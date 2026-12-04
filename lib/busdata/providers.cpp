@@ -5,6 +5,7 @@
 static const Provider PROVIDERS[] = {
     {"kvg-kiel", "KVG Kiel", Protocol::HAFAS, "https://nahsh.hafas.cloud/gate"},
     {"cvag-chemnitz", "CVAG Chemnitz", Protocol::EFA, "https://efa.vvo-online.de/VMSSL3/"},
+    {"vrr", "VRR (Bochum, Dortmund, Essen …)", Protocol::EFA, "https://efa.vrr.de/vrr/"},
 };
 
 int providerCount() { return sizeof PROVIDERS / sizeof PROVIDERS[0]; }

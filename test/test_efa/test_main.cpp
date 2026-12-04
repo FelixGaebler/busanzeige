@@ -46,6 +46,17 @@ void test_fixture() {
     }
   TEST_ASSERT_TRUE(found);
 }
+void test_vrr_bochum() {
+  loadDeps(readFile("test/fixtures/efa_dm_bochum_hiltroper_busch.json"));
+  Departure out[10];
+  int n = parseEfaDepartures(doc, "353", 60, out, 10);
+  TEST_ASSERT_EQUAL(6, n);
+  TEST_ASSERT_EQUAL_STRING("Bochum Kirchharpener Str.", out[5].dest);
+  TEST_ASSERT_EQUAL(localMinutes(2026, 12, 4, 16, 5), out[5].planMin);
+  TEST_ASSERT_EQUAL(7, delayMin(out[5]));
+  TEST_ASSERT_EQUAL(1, parseEfaDepartures(doc, "NE2", 60, out, 10));
+  TEST_ASSERT_EQUAL_STRING("Bochum Hbf über Hiltrop u. Harpen", out[0].dest);
+}
 void test_implausible_dropped() {
   loadDeps(readFile("test/fixtures/efa_dm_chemnitz_zentralhaltestelle.json"));
   Departure out[40];
@@ -107,6 +118,7 @@ int main() {
   UNITY_BEGIN();
   RUN_TEST(test_iso);
   RUN_TEST(test_fixture);
+  RUN_TEST(test_vrr_bochum);
   RUN_TEST(test_implausible_dropped);
   RUN_TEST(test_filter);
   RUN_TEST(test_no_estimated);

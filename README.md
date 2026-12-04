@@ -1,6 +1,6 @@
 # Busanzeige (ESP32 „Cheap Yellow Display“)
 
-Live-Abfahrten des Nahverkehrs auf dem ESP32-2432S028R (2,8", ILI9341, Touch), mit Verspätungen. Unterstützte Anbieter: **KVG Kiel** und **CVAG Chemnitz**. Updates kommen automatisch über GitHub-Releases.
+Live-Abfahrten des Nahverkehrs auf dem ESP32-2432S028R (2,8", ILI9341, Touch), mit Verspätungen. Unterstützte Anbieter: **KVG Kiel**, **CVAG Chemnitz** und **VRR** (Rhein-Ruhr, z. B. Bochum). Updates kommen automatisch über GitHub-Releases.
 
 ## Flashen
 
