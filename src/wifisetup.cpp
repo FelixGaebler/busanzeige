@@ -36,6 +36,13 @@ bool wifiHasSaved() {
 
 const char* wifiSavedSsid() { return savedSsid; }
 
+void wifiForget() {
+  prefs.begin("wifi", false);
+  prefs.clear();
+  prefs.end();
+  WiFi.disconnect(true, true);  // eraseap: WiFi.begin() also persisted them in the SDK's own NVS
+}
+
 void wifiConnectSaved() {
   prefs.begin("wifi", true);
   String s = prefs.getString("ssid", ""), p = prefs.getString("pass", "");

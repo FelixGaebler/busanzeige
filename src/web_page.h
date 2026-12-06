@@ -32,7 +32,6 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 .update{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--muted);font-size:.9rem}
 .update button{font:inherit;font-weight:600;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
 .update button:disabled{opacity:.5;cursor:default}
-.check{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer}.check input{width:22px;height:22px;accent-color:var(--red)}
 .empty{color:var(--muted);background:var(--card);border-radius:12px;padding:16px}
 @media (prefers-reduced-motion:no-preference){.chip{transition:background .12s,border-color .12s}}
 </style></head>
@@ -52,15 +51,13 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 <h2>Ziele kürzen</h2>
 <input type="text" id="hide" placeholder="z. B. Bochum, Chemnitz" autocomplete="off" aria-label="Wörter, die aus den Zielen entfernt werden">
 <p class="note">Diese Wörter werden aus den Zielen auf der Anzeige entfernt, mehrere mit Komma trennen. Aus „Bochum Blankensteiner Str.“ wird so „Blankensteiner Str.“.</p>
-<h2>Anzeige</h2>
-<label class="check"><input type="checkbox" id="invert"> Farben umkehren</label>
-<p class="note">Einschalten, wenn die Anzeige wie ein Negativ aussieht. Das betrifft manche Versionen der Platine.</p>
 <button class="save" id="save">Speichern</button>
 <div class="status" id="status" role="status"></div>
 <div class="update"><span id="upd" role="status"></span><button id="updBtn">Nach Updates suchen</button></div>
 </main>
 <script>
-const MAX=4;let stops=[],provider="";const linesOf={};
+const MAX=4;let stops=[],provider="",invert=false;  // invert is set on /dev, kept as is here
+const linesOf={};
 const $=id=>document.getElementById(id);
 function el(tag,props,...kids){const e=document.createElement(tag);Object.assign(e,props||{});kids.forEach(k=>e.append(k));return e}
 function setStatus(t,err){const s=$('status');s.textContent=t;s.className='status'+(err?' err':'')}
@@ -107,7 +104,7 @@ async function search(){
 
 $('save').onclick=async()=>{
   $('save').disabled=true;setStatus('');
-  try{const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider,stops,hide:$('hide').value.split(',').map(w=>w.trim()).filter(Boolean),invert:$('invert').checked})});
+  try{const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider,stops,hide:$('hide').value.split(',').map(w=>w.trim()).filter(Boolean),invert})});
     if(!r.ok)throw 0;setStatus('Gespeichert. Die Anzeige aktualisiert sich gleich.')}
   catch(e){setStatus('Speichern fehlgeschlagen. Ist die Busanzeige noch im WLAN?',true)}
   $('save').disabled=false;
@@ -143,8 +140,44 @@ $('provider').addEventListener('change',e=>{
 
 (async()=>{
   try{const r=await fetch('/api/providers');(await r.json()).forEach(p=>$('provider').append(el('option',{value:p.id,textContent:p.name})))}catch(e){}
-  try{const r=await fetch('/api/settings');const c=await r.json();stops=c.stops||[];provider=c.provider||'';$('hide').value=(c.hide||[]).join(', ');$('invert').checked=!!c.invert}catch(e){}
+  try{const r=await fetch('/api/settings');const c=await r.json();stops=c.stops||[];provider=c.provider||'';$('hide').value=(c.hide||[]).join(', ');invert=!!c.invert}catch(e){}
   if(provider)$('provider').value=provider;else provider=$('provider').value;
   render();stops.forEach(loadLines);updStatus()})();
 </script>
 </body></html>)rawliteral";
+
+// Setup page for the seller (/dev): panel variant and preparing a device for shipping.
+static const char DEV_PAGE[] = R"rawliteral(<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Busanzeige – Einrichtung</title>
+<style>
+body{margin:0;background:#EEF0EE;color:#1C1F22;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:#1C1F22;color:#fff;padding:18px 20px}h1{margin:0 auto;max-width:480px;font-size:1.4rem}
+main{max-width:480px;margin:0 auto;padding:20px}h2{font-size:1.05rem;margin:24px 0 8px}
+.note{color:#61676C;font-size:.9rem;margin:8px 0 0}
+label{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer}input{width:22px;height:22px;accent-color:#A0302C}
+button{margin-top:12px;width:100%;font:700 1rem system-ui,sans-serif;padding:13px;border:0;border-radius:10px;background:#A0302C;color:#fff;cursor:pointer}
+button:disabled{opacity:.5}.status{min-height:1.5em;margin-top:10px;font-weight:600}
+</style></head><body>
+<header><h1>Einrichtung</h1></header>
+<main>
+<h2>Display</h2>
+<label><input type="checkbox" id="invert"> Farben umkehren</label>
+<p class="note">Einschalten, wenn die Anzeige wie ein Negativ aussieht (Platine mit zwei USB-Buchsen). Gilt sofort.</p>
+<h2>Für den Versand</h2>
+<p class="note">Löscht die WLAN-Zugangsdaten und startet neu. Danach zeigt das Display die WLAN-Liste. Anbieter, Haltestellen und Farben bleiben erhalten.</p>
+<button id="forget">WLAN löschen</button>
+<div class="status" id="status" role="status"></div>
+<p class="note"><a href="/">Zurück zur Anzeige-Einstellung</a></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);let cfg=null;
+(async()=>{try{cfg=await (await fetch('/api/settings')).json();$('invert').checked=!!cfg.invert}catch(e){$('status').textContent='Einstellungen nicht geladen.'}})();
+$('invert').onchange=async e=>{if(!cfg)return;cfg.invert=e.target.checked;
+  try{const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cfg)});if(!r.ok)throw 0;$('status').textContent='Gespeichert.'}
+  catch(_){$('status').textContent='Speichern fehlgeschlagen.'}};
+$('forget').onclick=async()=>{if(!confirm('WLAN wirklich löschen? Das Gerät ist danach nicht mehr im Netz.'))return;$('forget').disabled=true;
+  try{await fetch('/api/wifi/forget',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});$('status').textContent='WLAN gelöscht. Das Gerät startet neu und zeigt die WLAN-Liste.'}
+  catch(e){$('status').textContent='Fehlgeschlagen.';$('forget').disabled=false}};
+</script></body></html>)rawliteral";

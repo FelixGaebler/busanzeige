@@ -4,6 +4,7 @@
 #include "provider.h"
 #include "store.h"
 #include "web_page.h"
+#include "wifisetup.h"
 
 static WebServer server(80);
 static Settings* live;
@@ -87,6 +88,15 @@ static void handleUpdateGet() {
   sendJson(200, out);
 }
 
+static void handleWifiForget() {
+  // JSON content type forces a CORS preflight, so other websites can't wipe the WLAN
+  if (!server.header("Content-Type").startsWith("application/json")) return server.send(415, "application/json", "{\"ok\":false}");
+  server.send(200, "application/json", "{\"ok\":true}");
+  delay(300);  // let the response go out
+  wifiForget();
+  ESP.restart();
+}
+
 static void handleUpdatePost() {
   otaRequestCheck();
   server.send(202, "application/json", "{\"ok\":true}");
@@ -104,6 +114,8 @@ void webBegin(Settings& s, volatile bool& refreshNow, volatile bool& settingsCha
   server.on("/api/update", HTTP_POST, handleUpdatePost);
   server.on("/api/search", HTTP_GET, handleSearch);
   server.on("/api/lines", HTTP_GET, handleLines);
+  server.on("/dev", HTTP_GET, [] { server.send_P(200, "text/html; charset=utf-8", DEV_PAGE); });
+  server.on("/api/wifi/forget", HTTP_POST, handleWifiForget);
   server.onNotFound([] { server.send(404, "text/plain", "Nicht gefunden"); });
   static const char* headers[] = {"Content-Type"};
   server.collectHeaders(headers, 1);

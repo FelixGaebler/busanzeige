@@ -48,10 +48,12 @@ Die erste Installation läuft per USB (`pio run -e cyd -t upload`), danach komme
 
 **Release veröffentlichen:** auf `main`, alles gepusht, dann `tools/release.sh 1.12`. Versionsnummern sind zweistellig (X.Y), die zweite Zahl zählt einfach hoch. Das Skript prüft das und pusht nur den Tag `v1.12`. GitHub ([.github/workflows/release.yml](.github/workflows/release.yml)) führt die Tests aus, baut die Firmware aus genau diesem Tag, erzeugt `manifest.json` und erstellt das Release. Tags, die nicht auf `main` liegen, werden abgelehnt.
 
+**Vor dem Versand:** unter `http://<ip>/dev` „WLAN löschen“. Das entfernt die eigenen WLAN-Zugangsdaten vom Gerät. Anbieter, Haltestellen und Farbeinstellung bleiben, der Empfänger wählt beim ersten Start nur sein WLAN.
+
 **Zertifikate erneuern** (alle paar Jahre): `https://curl.se/ca/cacert.pem` laden, `~/.platformio/penv/bin/python tools/gen_crt_bundle.py -i cacert.pem` ausführen und die erzeugte `x509_crt_bundle` als `data/cert/x509_crt_bundle.bin` einchecken.
 
 ## Hardware-Anpassungen
 
-- Anzeige wie ein Negativ (CYD-Variante mit zwei USB-Buchsen): in der Weboberfläche unter „Anzeige“ „Farben umkehren“ einschalten. Das wird pro Gerät gespeichert und korrigiert auch die blassen Farben dieser Variante.
+- Anzeige wie ein Negativ (CYD-Variante mit zwei USB-Buchsen): unter `http://<ip>/dev` „Farben umkehren“ einschalten. Das wird pro Gerät gespeichert und korrigiert auch die blassen Farben dieser Variante.
 - Bild gespiegelt: In `platformio.ini` `-DILI9341_2_DRIVER` durch `-DST7789_DRIVER` ersetzen.
 - Touch versetzt: `RAW_*`-Werte in [src/touch.cpp](src/touch.cpp) anpassen. Der Serial-Monitor zeigt bei jedem Tippen die Rohwerte.
