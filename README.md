@@ -52,5 +52,6 @@ Die erste Installation läuft per USB (`pio run -e cyd -t upload`), danach komme
 
 ## Hardware-Anpassungen
 
-- Bild gespiegelt oder falsche Farben: In `platformio.ini` `-DILI9341_2_DRIVER` durch `-DST7789_DRIVER` ersetzen bzw. `-DTFT_INVERSION_ON` ergänzen.
+- Anzeige wie ein Negativ (CYD-Variante mit zwei USB-Buchsen): in der Weboberfläche unter „Anzeige“ „Farben umkehren“ einschalten. Das wird pro Gerät gespeichert und korrigiert auch die blassen Farben dieser Variante.
+- Bild gespiegelt: In `platformio.ini` `-DILI9341_2_DRIVER` durch `-DST7789_DRIVER` ersetzen.
 - Touch versetzt: `RAW_*`-Werte in [src/touch.cpp](src/touch.cpp) anpassen. Der Serial-Monitor zeigt bei jedem Tippen die Rohwerte.

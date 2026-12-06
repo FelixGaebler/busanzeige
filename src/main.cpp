@@ -99,6 +99,7 @@ static void showBoard() {
   bool anyLines = false;
   for (int i = 0; i < settings.count; i++) anyLines |= *settings.stops[i].lines != 0;
   if (!anyLines) {
+    drawnMinute = nowMinutes(nullptr);  // draw once per minute, not every loop (flickers)
     char url[48];
     snprintf(url, sizeof url, "http://%s/", WiFi.localIP().toString().c_str());
     return drawMessage(settings.count ? "Keine Linie ausgewählt" : "Keine Haltestelle", url);
@@ -140,6 +141,7 @@ void setup() {
   loadBrightness();
   touchBegin();
   loadSettings(settings);
+  setInverted(settings.invert);
 
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
@@ -176,6 +178,8 @@ void loop() {
       wifiConnectSaved();
     }
   }
+  static bool inverted = settings.invert;
+  if (settings.invert != inverted) setInverted(inverted = settings.invert);  // applies right after saving
   if (online && clockReady() && (refreshNow || millis() - lastFetch > REFRESH_MS)) {
     if (refreshNow && settingsChanged) resetStopCache(), settingsChanged = false;
     refreshNow = false;

@@ -14,6 +14,17 @@ static const uint8_t* F_SMALL = u8g2_font_helvR10_tf;
 constexpr int HEAD_H = 35, COLS_Y = 35, COLS_H = 22, ROW_Y = 57, ROW_H = 36, ROWS = 5;
 constexpr int X_LINE = 8, X_DEST = 56, X_MIN_R = 312;
 
+void setInverted(bool on) {
+  tft.invertDisplay(on);
+  if (!on) return;
+  // the inverted panel variant (CYD with 2 USB ports) looks washed out until the gamma curve is re-selected
+  tft.writecommand(0x26);  // GAMMASET
+  tft.writedata(2);
+  delay(120);
+  tft.writecommand(0x26);
+  tft.writedata(1);
+}
+
 void displayBegin() {
   tft.init();
   tft.setRotation(UPSIDE_DOWN ? 3 : 1);

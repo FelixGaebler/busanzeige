@@ -163,9 +163,9 @@ void wifiSetupStart(bool manual) {
 
 int wifiSetupLoop() {
   if (!manualMode && screen == LIST && WiFi.status() == WL_CONNECTED) return SETUP_CONNECTED;  // background retry worked
-  if (!manualMode && screen == LIST && millis() - lastRetry > RETRY_MS && wifiHasSaved()) {
-    lastRetry = millis();
-    wifiConnectSaved();
+  if (!manualMode && screen == LIST && millis() - lastRetry > RETRY_MS) {
+    lastRetry = millis();  // also when nothing is saved: don't hit NVS every loop
+    if (wifiHasSaved()) wifiConnectSaved();
   }
   int x, y;
   if (!touchGet(x, y)) return SETUP_NONE;

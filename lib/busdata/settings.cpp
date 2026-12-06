@@ -21,6 +21,7 @@ size_t settingsToJson(const Settings& s, char* buf, size_t len) {
   char tmp[64];
   copyStr(tmp, s.hide, sizeof tmp);
   for (char* t = strtok(tmp, ","); t; t = strtok(nullptr, ",")) hide.add(t);
+  doc["invert"] = s.invert;
   return serializeJson(doc, buf, len);
 }
 
@@ -55,6 +56,7 @@ bool settingsFromJson(const char* json, Settings& out) {
     strcpy(s.hide + used, w);
     used += strlen(w);
   }
+  s.invert = doc["invert"] | false;
   out = s;
   return true;
 }

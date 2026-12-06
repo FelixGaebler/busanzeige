@@ -12,8 +12,9 @@ struct Settings {
   Stop stops[MAX_STOPS];
   int count;
   char hide[64];  // "Bochum,Chemnitz": words removed from destinations on the display
+  bool invert;    // some CYD panels show a negative without display inversion
 };
 
-// JSON: {"provider":"kvg-kiel","stops":[{"lid":"...","name":"...","lines":["81","62"]}],"hide":["Kiel"]}
+// JSON: {"provider":"kvg-kiel","stops":[{"lid":"...","name":"...","lines":["81","62"]}],"hide":["Kiel"],"invert":false}
 size_t settingsToJson(const Settings& s, char* buf, size_t len);
 bool settingsFromJson(const char* json, Settings& out);  // false on broken JSON; out untouched then

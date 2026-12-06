@@ -119,6 +119,16 @@ void test_hide() {
   TEST_ASSERT_TRUE(settingsFromJson(R"({"stops":[]})", r));  // old saved settings
   TEST_ASSERT_EQUAL_STRING("", r.hide);
 }
+void test_invert() {
+  Settings r{};
+  TEST_ASSERT_TRUE(settingsFromJson(R"({"stops":[],"invert":true})", r));
+  TEST_ASSERT_TRUE(r.invert);
+  char buf[512];
+  settingsToJson(r, buf, sizeof buf);
+  TEST_ASSERT_NOT_NULL(strstr(buf, "\"invert\":true"));
+  TEST_ASSERT_TRUE(settingsFromJson(R"({"stops":[]})", r));  // old saved settings
+  TEST_ASSERT_FALSE(r.invert);
+}
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_provider_roundtrip);
@@ -134,5 +144,6 @@ int main() {
   RUN_TEST(test_missingLid);
   RUN_TEST(test_utf8Truncate);
   RUN_TEST(test_hide);
+  RUN_TEST(test_invert);
   return UNITY_END();
 }

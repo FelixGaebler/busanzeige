@@ -18,6 +18,7 @@ constexpr uint16_t C_RED = rgb(0xA0, 0x30, 0x2C), C_ROW1 = rgb(0xF3, 0xEE, 0xE3)
                    C_WHITE = 0xFFFF, C_LATE = rgb(0xC8, 0x1E, 0x1E);
 
 void displayBegin();
+void setInverted(bool on);  // per-device: panel variants differ
 void drawBoard(const Departure* d, int n, long nowMin, const char* clockHHMM, BoardStatus st);
 constexpr int BRIGHT_LEVELS = 5;
 void setBacklight(int level);  // 1..BRIGHT_LEVELS
