@@ -14,7 +14,7 @@ long utcOffsetMinutes() {
 
 int providerBoard(const Provider& p, const char* lid, const char* csv, Departure* out, int max) {
   switch (p.protocol) {
-    case Protocol::HAFAS: return hafasStationBoard(p.endpoint, lid, csv, out, max);
+    case Protocol::HAFAS: return hafasStationBoard(p, lid, csv, out, max);
     case Protocol::EFA: return efaBoard(p.endpoint, lid, csv, utcOffsetMinutes(), out, max);
   }
   return -1;
@@ -22,7 +22,7 @@ int providerBoard(const Provider& p, const char* lid, const char* csv, Departure
 
 int providerSearch(const Provider& p, const char* query, JsonDocument& result) {
   switch (p.protocol) {
-    case Protocol::HAFAS: return hafasSearch(p.endpoint, query, result);
+    case Protocol::HAFAS: return hafasSearch(p, query, result);
     case Protocol::EFA: return efaSearch(p.endpoint, query, result);
   }
   return -1;

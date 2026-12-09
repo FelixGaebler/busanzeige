@@ -1,6 +1,6 @@
 # Busanzeige (ESP32 „Cheap Yellow Display“)
 
-Live-Abfahrten des Nahverkehrs auf dem ESP32-2432S028R (2,8", ILI9341, Touch), mit Verspätungen. Unterstützte Anbieter: **KVG Kiel**, **CVAG Chemnitz** und **VRR** (Rhein-Ruhr, z. B. Bochum). Updates kommen automatisch über GitHub-Releases.
+Live-Abfahrten des Nahverkehrs auf dem ESP32-2432S028R (2,8", ILI9341, Touch), mit Verspätungen. Unterstützte Anbieter: **KVG Kiel**, **CVAG Chemnitz**, **VRR** (Rhein-Ruhr, z. B. Bochum), **Ruhrbahn/EVAG** (Essen, Mülheim), **KVV** (Karlsruhe) und **BVG** (Berlin, über VBB). Updates kommen automatisch über GitHub-Releases.
 
 ## Flashen
 
@@ -38,7 +38,7 @@ Die erste Installation läuft per USB (`pio run -e cyd -t upload`), danach komme
 | KVG Kiel | HAFAS | NAH.SH (`https://nahsh.hafas.cloud/gate`), **inoffizieller** App-Schlüssel wie in [hafas-client](https://github.com/public-transport/hafas-client) (`p/nahsh`). Funktioniert nichts mehr, `AID` in [src/hafas.cpp](src/hafas.cpp) mit dem aktuellen Profil vergleichen. |
 | CVAG Chemnitz | EFA | VVO-EFA für den VMS (`https://efa.vvo-online.de/VMSSL3/`), ohne Schlüssel. Echtzeit mehr als 120 min nach Plan wird als Datenfehler verworfen. |
 
-**Neuen Anbieter hinzufügen** (HAFAS oder EFA): eine Zeile in [lib/busdata/providers.cpp](lib/busdata/providers.cpp), dann ein Release veröffentlichen. Die Geräte holen es sich selbst. Für einen weiteren HAFAS-Anbieter braucht der Client zusätzlich dessen `client`/`aid` (siehe Kommentar in `src/hafas.cpp`).
+**Neuen Anbieter hinzufügen** (HAFAS oder EFA): eine Zeile in [lib/busdata/providers.cpp](lib/busdata/providers.cpp), dann ein Release veröffentlichen. Die Geräte holen es sich selbst. Ein HAFAS-Anbieter braucht zusätzlich `hafasAuth` (ver, client, aid), die Werte stehen z. B. in den Profilen von `hafas-client`.
 
 ## Updates
 

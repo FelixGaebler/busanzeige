@@ -1,20 +1,10 @@
 #include "hafas.h"
 #include "net.h"
 
-// NAH.SH HAFAS mgate (same as hafas-client "nahsh" profile). Unofficial app key: may change.
-// shortcut: client/aid are NAH.SH-specific; another HAFAS provider needs them in the Provider table.
-static const char* AID = "r0Ot9FLFNAFxijLW";
-
-static void header(JsonDocument& req) {
+// HAFAS mgate (same requests as hafas-client). Client and key per provider, see providers.cpp.
+static void header(JsonDocument& req, const Provider& p) {
+  deserializeJson(req, p.hafasAuth ? p.hafasAuth : "{}");
   req["lang"] = "de";
-  req["ver"] = "1.30";
-  JsonObject c = req["client"].to<JsonObject>();
-  c["type"] = "IPH";
-  c["id"] = "NAHSH";
-  c["v"] = "3000700";
-  c["name"] = "NAHSHPROD";
-  req["auth"]["type"] = "AID";
-  req["auth"]["aid"] = AID;
 }
 
 static bool post(const char* endpoint, JsonDocument& req, JsonDocument& filter, JsonDocument& doc) {
@@ -23,9 +13,9 @@ static bool post(const char* endpoint, JsonDocument& req, JsonDocument& filter, 
   return httpJson(endpoint, body.c_str(), filter, doc);
 }
 
-int hafasStationBoard(const char* endpoint, const char* lid, const char* csv, Departure* out, int max) {
+int hafasStationBoard(const Provider& p, const char* lid, const char* csv, Departure* out, int max) {
   JsonDocument req, filter, doc;
-  header(req);
+  header(req, p);
   JsonObject r = req["svcReqL"].add<JsonObject>();
   r["meth"] = "StationBoard";
   r["req"]["type"] = "DEP";
@@ -33,13 +23,13 @@ int hafasStationBoard(const char* endpoint, const char* lid, const char* csv, De
   r["req"]["maxJny"] = 60;  // line filter is applied on-device; 20 covered only ~15 min at busy stops
   r["req"]["dur"] = 90;
   stationBoardFilter(filter);
-  if (!post(endpoint, req, filter, doc)) return -1;
+  if (!post(p.endpoint, req, filter, doc)) return -1;
   return parseStationBoard(doc, csv, out, max);
 }
 
-int hafasSearch(const char* endpoint, const char* query, JsonDocument& result) {
+int hafasSearch(const Provider& p, const char* query, JsonDocument& result) {
   JsonDocument req, filter, doc;
-  header(req);
+  header(req, p);
   JsonObject r = req["svcReqL"].add<JsonObject>();
   r["meth"] = "LocMatch";
   JsonObject in = r["req"]["input"].to<JsonObject>();
@@ -52,7 +42,7 @@ int hafasSearch(const char* endpoint, const char* query, JsonDocument& result) {
   JsonObject loc = f["res"]["match"]["locL"].add<JsonObject>();
   loc["name"] = true;
   loc["lid"] = true;
-  if (!post(endpoint, req, filter, doc)) return -1;
+  if (!post(p.endpoint, req, filter, doc)) return -1;
   JsonObject s = doc["svcResL"][0];
   if (strcmp(s["err"] | "", "OK")) return -1;
   JsonArray outArr = result.to<JsonArray>();

@@ -7,6 +7,7 @@ struct Provider {
   const char* name;
   Protocol protocol;
   const char* endpoint;  // HAFAS: mgate URL; EFA: base URL ending in '/'
+  const char* hafasAuth;  // nullptr for EFA. HAFAS only: JSON with ver/ext/client/auth, merged into every request
 };
 
 int providerCount();

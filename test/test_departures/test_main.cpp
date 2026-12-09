@@ -15,8 +15,8 @@ static void loadJson(const char* json) {
   TEST_ASSERT_FALSE(deserializeJson(doc, json, DeserializationOption::Filter(filter)));
 }
 
-static void loadFixture() {
-  FILE* f = fopen("test/fixtures/stationboard_dreiecksplatz.json", "rb");
+static void loadFixture(const char* path = "test/fixtures/stationboard_dreiecksplatz.json") {
+  FILE* f = fopen(path, "rb");
   TEST_ASSERT_NOT_NULL(f);
   static char buf[32768];
   size_t n = fread(buf, 1, sizeof(buf) - 1, f);
@@ -172,6 +172,17 @@ void test_merge_keepsPerStop() {
   TEST_ASSERT_EQUAL(2, mergeDepartures(lists, counts, 2, out, 2));
 }
 
+void test_parse_vbb() {  // BVG lines via VBB HAFAS: names without "Bus " prefix
+  loadFixture("test/fixtures/stationboard_vbb_alexanderplatz.json");
+  Departure out[10];
+  TEST_ASSERT_EQUAL(8, parseStationBoard(doc, "", out, 10));
+  TEST_ASSERT_EQUAL(2, parseStationBoard(doc, "M4", out, 10));
+  TEST_ASSERT_EQUAL_STRING("Falkenberg", out[1].dest);
+  TEST_ASSERT_EQUAL(-1, out[1].realMin);  // no realtime
+  TEST_ASSERT_EQUAL(1, parseStationBoard(doc, "300", out, 10));
+  TEST_ASSERT_EQUAL(1, parseStationBoard(doc, "S5", out, 10));
+  TEST_ASSERT_EQUAL(1, delayMin(out[0]));
+}
 static void checkHide(const char* in, const char* csv, const char* want) {
   char s[40];
   strcpy(s, in);
@@ -211,5 +222,6 @@ int main() {
   RUN_TEST(test_sort);
   RUN_TEST(test_uniqueLines);
   RUN_TEST(test_hideWords);
+  RUN_TEST(test_parse_vbb);
   return UNITY_END();
 }

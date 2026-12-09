@@ -1,5 +1,6 @@
 #include <unity.h>
 #include <cstring>
+#include <ArduinoJson.h>
 #include "providers.h"
 
 void setUp() {}
@@ -24,6 +25,18 @@ void test_vrr() {
   TEST_ASSERT_TRUE(p.protocol == Protocol::EFA);
   TEST_ASSERT_EQUAL_STRING("https://efa.vrr.de/vrr/", p.endpoint);
 }
+void test_hafas_auth() {
+  for (int i = 0; i < providerCount(); i++) {
+    const Provider& p = providerAt(i);
+    if (p.protocol != Protocol::HAFAS) continue;
+    JsonDocument d;
+    TEST_ASSERT_NOT_NULL_MESSAGE(p.hafasAuth, p.id);
+    TEST_ASSERT_FALSE_MESSAGE(deserializeJson(d, p.hafasAuth), p.id);
+    TEST_ASSERT_TRUE_MESSAGE(strlen(d["auth"]["aid"] | "") > 0, p.id);
+    TEST_ASSERT_TRUE_MESSAGE(strlen(d["client"]["id"] | "") > 0, p.id);
+    TEST_ASSERT_TRUE_MESSAGE(strlen(d["ver"] | "") > 0, p.id);
+  }
+}
 void test_ids_unique() {
   TEST_ASSERT_TRUE(providerCount() >= 2);
   for (int i = 0; i < providerCount(); i++)
@@ -35,6 +48,7 @@ int main() {
   RUN_TEST(test_default_is_kvg);
   RUN_TEST(test_cvag);
   RUN_TEST(test_vrr);
+  RUN_TEST(test_hafas_auth);
   RUN_TEST(test_ids_unique);
   return UNITY_END();
 }
