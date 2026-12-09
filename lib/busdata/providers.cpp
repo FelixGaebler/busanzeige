@@ -7,10 +7,10 @@ static const Provider PROVIDERS[] = {
     {"kvg-kiel", "KVG Kiel", Protocol::HAFAS, "https://nahsh.hafas.cloud/gate",
      R"({"ver":"1.30","client":{"type":"IPH","id":"NAHSH","v":"3000700","name":"NAHSHPROD"},"auth":{"type":"AID","aid":"r0Ot9FLFNAFxijLW"}})"},
     {"cvag-chemnitz", "CVAG Chemnitz", Protocol::EFA, "https://efa.vvo-online.de/VMSSL3/"},
-    {"vrr", "VRR (Bochum, Dortmund, Essen …)", Protocol::EFA, "https://efa.vrr.de/vrr/"},
-    {"ruhrbahn", "Ruhrbahn / EVAG (Essen, Mülheim)", Protocol::EFA, "https://efa.vrr.de/vrr/"},  // part of VRR
+    {"vrr", "VRR", Protocol::EFA, "https://efa.vrr.de/vrr/"},
+    {"ruhrbahn", "Ruhrbahn / EVAG", Protocol::EFA, "https://efa.vrr.de/vrr/"},  // part of VRR
     {"kvv", "KVV Karlsruhe", Protocol::EFA, "https://projekte.kvv-efa.de/sl3-alone/"},
-    {"bvg", "BVG Berlin (VBB)", Protocol::HAFAS, "https://vbb.hafas.cloud/gate",
+    {"bvg", "BVG Berlin", Protocol::HAFAS, "https://vbb.hafas.cloud/gate",
      R"({"ver":"1.33","ext":"VBB.1","client":{"type":"WEB","id":"VBB","name":"VBB WebApp","l":"vs_webapp_vbb"},"auth":{"type":"AID","aid":"hafas-vbb-webapp"}})"},
 };
 
