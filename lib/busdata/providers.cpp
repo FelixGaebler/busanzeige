@@ -14,6 +14,9 @@ static const Provider PROVIDERS[] = {
     {"vrr", "VRR", Protocol::EFA, "https://efa.vrr.de/vrr/"},
     {"ruhrbahn", "Ruhrbahn Essen", Protocol::EFA, "https://efa.vrr.de/vrr/"},  // part of VRR
     {"kvv", "KVV Karlsruhe", Protocol::EFA, "https://projekte.kvv-efa.de/sl3-alone/"},
+    // key of the EVAG website's own journey planner (vmt.hafas.cloud/index.html?L=vs_evag), read 2026-12-10
+    {"evag-erfurt", "EVAG Erfurt", Protocol::HAFAS, "https://vmt.eks-prod-euc1.hafas.cloud/bin/mgate.exe",
+     R"({"ver":"1.78","client":{"id":"VMT","type":"WEB","name":"webapp","l":"vs_evag","v":10013},"auth":{"type":"AID","aid":"web-evag-ikg6pan2ukdcv695"}})"},
     {"bvg", "BVG Berlin", Protocol::HAFAS, "https://vbb.hafas.cloud/gate",
      R"({"ver":"1.33","ext":"VBB.1","client":{"type":"WEB","id":"VBB","name":"VBB WebApp","l":"vs_webapp_vbb"},"auth":{"type":"AID","aid":"hafas-vbb-webapp"}})"},
 };
