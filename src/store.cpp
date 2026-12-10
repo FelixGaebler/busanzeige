@@ -1,7 +1,7 @@
 #include "store.h"
 #include <Preferences.h>
 
-void loadSettings(Settings& s) {
+bool loadSettings(Settings& s) {
   s = Settings{};
   Preferences p;
   p.begin("bus", true);
@@ -12,6 +12,7 @@ void loadSettings(Settings& s) {
   if (s.count == 0)
     settingsFromJson(R"({"stops":[{"lid":"A=1@O=Kiel Dreiecksplatz@X=10131760@Y=54330030@U=100@L=9049014@p=1795480193@","name":"Kiel Dreiecksplatz","lines":[]}]})", s);
 #endif
+  return !json.isEmpty();
 }
 
 bool saveSettings(const Settings& s) {

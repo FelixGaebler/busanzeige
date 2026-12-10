@@ -140,7 +140,11 @@ void setup() {
   displayBegin();
   loadBrightness();
   touchBegin();
-  loadSettings(settings);
+  if (!loadSettings(settings)) {
+    // never configured: fresh USB flash -> our current boards need inverted colors; after an OTA keep the old default
+    settings.invert = !otaAfterUpdate();
+    saveSettings(settings);
+  }
   setInverted(settings.invert);
 
   WiFi.mode(WIFI_STA);

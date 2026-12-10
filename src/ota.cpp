@@ -39,10 +39,14 @@ const char* otaStateName(OtaState s) {
   return "idle";
 }
 
+static bool afterUpdate = false;
+bool otaAfterUpdate() { return afterUpdate; }
+
 void otaBootCheck() {
   Preferences p;
   p.begin("ota", false);
-  if (!p.getBool("pending", false)) {  // only count boots right after an OTA install
+  afterUpdate = p.getBool("pending", false);
+  if (!afterUpdate) {  // only count boots right after an OTA install
     p.end();
     return;
   }

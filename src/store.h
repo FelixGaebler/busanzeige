@@ -1,4 +1,4 @@
 #pragma once
 #include "settings.h"
-void loadSettings(Settings& s);
+bool loadSettings(Settings& s);  // false if nothing was ever saved
 bool saveSettings(const Settings& s);

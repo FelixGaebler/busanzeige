@@ -11,6 +11,7 @@ struct OtaStatus {
 };
 
 void otaBootCheck();    // first thing in setup(): after an OTA install, 3 unhealthy boots -> previous version
+bool otaAfterUpdate();  // this boot is the first one after an OTA install (valid after otaBootCheck)
 void otaMarkHealthy();  // call once the new version proved itself (first good fetch / wifi setup shown)
 const OtaStatus& otaStatus();
 void otaRequestCheck();  // check + install if newer, done in otaLoop(); at most once a minute
