@@ -11,6 +11,7 @@ static const Provider PROVIDERS[] = {
      NAHSH_AUTH},
     {"svg-sylt", "SVG Sylt", Protocol::HAFAS, "https://nahsh.hafas.cloud/gate", NAHSH_AUTH},  // all of Schleswig-Holstein is NAH.SH
     {"cvag-chemnitz", "CVAG Chemnitz", Protocol::EFA, "https://efa.vvo-online.de/VMSSL3/"},
+    {"dvb-dresden", "DVB Dresden", Protocol::EFA, "https://efa.vvo-online.de/VMSSL3/"},  // VVO, same as CVAG
     {"vrr", "VRR", Protocol::EFA, "https://efa.vrr.de/vrr/"},
     {"ruhrbahn", "Ruhrbahn Essen", Protocol::EFA, "https://efa.vrr.de/vrr/"},  // part of VRR
     {"rsvg", "RSVG Rhein-Sieg", Protocol::EFA, "https://efa.vrr.de/vrr/"},  // VRR EFA also carries VRS with realtime
