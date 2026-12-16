@@ -19,6 +19,7 @@
 #include <thread>
 #include "display.h"
 #include "ota.h"
+#include "page.h"
 #include "touch.h"
 
 void setup();
@@ -125,31 +126,6 @@ int HTTPClient::request(const char* post) {
 }
 
 // --- incoming HTTP ---
-static const char* SIM_PAGE = R"html(<!doctype html><html lang="de"><meta charset="utf-8"><title>Busanzeige Simulator</title>
-<style>body{font:15px system-ui;margin:24px;display:flex;gap:32px;flex-wrap:wrap;background:#ddd;color:#222}
-#frame{width:640px;padding:24px;background:#222;border-radius:12px}canvas{display:block;width:640px;height:480px;image-rendering:pixelated;cursor:pointer;background:#000}
-iframe{width:420px;height:800px;border:0;border-radius:12px;background:#fff}p{max-width:640px}</style>
-<div><div id="frame"><canvas id="c" width="320" height="240"></canvas></div>
-<p><label><input type="checkbox" id="w" checked> WLAN verfügbar</label> · <a href="/dev" target="f">/dev</a> · <a href="/" target="f">Einstellungen</a></p>
-<p id="s">Klick auf den Bildschirm = Touch.</p></div><iframe name="f" src="/" title="Weboberfläche"></iframe>
-<script>
-const c=document.getElementById('c'),g=c.getContext('2d'),im=g.createImageData(320,240),s=document.getElementById('s'),w=document.getElementById('w');
-async function draw(){
-  try{
-    const r=await fetch('/sim/fb'),p=new Uint16Array(await r.arrayBuffer());
-    for(let i=0;i<p.length;i++){const v=p[i];im.data.set([(v>>11)*255/31,(v>>5&63)*255/63,(v&31)*255/31,255],i*4)}
-    g.putImageData(im,0,0);
-    c.style.filter='brightness('+(0.35+0.65*r.headers.get('X-Backlight')/255)+')';
-    w.checked=r.headers.get('X-Online')==='1';
-    s.textContent='Klick auf den Bildschirm = Touch.';
-  }catch(e){s.textContent='Simulator läuft nicht.'}
-  setTimeout(draw,200);
-}
-c.onpointerdown=e=>fetch('/sim/touch?x='+Math.floor(e.offsetX/2)+'&y='+Math.floor(e.offsetY/2),{method:'POST'});
-w.onchange=()=>fetch('/sim/wifi?on='+(w.checked?1:0),{method:'POST'});
-draw();
-</script></html>)html";
-
 static void reply(int fd, int code, const char* type, const std::string& body, const std::string& extra = "") {
   std::string out = "HTTP/1.1 " + std::to_string(code) + " -\r\nContent-Type: " + type + "\r\nContent-Length: " +
                     std::to_string(body.size()) + "\r\nCache-Control: no-store\r\nConnection: close\r\n" + extra + "\r\n" + body;

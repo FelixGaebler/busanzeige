@@ -19,7 +19,7 @@ Tests am Mac: `~/.platformio/penv/bin/pio test -e native`
 ~/.platformio/penv/bin/pio run -e sim -t exec
 ```
 
-Dann <http://localhost:8032/sim> öffnen: links der Bildschirm (Klick = Touch), rechts die Weboberfläche. Es läuft der echte Code aus `src/` mit echten Abfahrten. Beim ersten Start ein WLAN antippen, jedes Passwort passt.
+Dann <http://localhost:8032/sim> öffnen: links die Haltestelle (Klick auf den Bildschirm = Touch, Klick auf das schwarze Gehäuse nicht), rechts die Weboberfläche im iPhone mit benutzbarer Adressleiste. Es läuft der echte Code aus `src/` mit echten Abfahrten. Beim ersten Start ein WLAN antippen, jedes Passwort passt.
 
 - Einstellungen liegen in `.pio/sim-nvs.json`. Datei löschen = frisch geflashtes Gerät.
 - Der simulierte Bildschirm verhält sich wie die aktuellen Platinen: Ohne „Farben umkehren“ erscheint ein Negativ.
