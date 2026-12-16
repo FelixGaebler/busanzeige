@@ -13,6 +13,18 @@ Live-Abfahrten des Nahverkehrs auf dem ESP32-2432S028R (2,8", ILI9341, Touch), m
 
 Tests am Mac: `~/.platformio/penv/bin/pio test -e native`
 
+## Simulator (ohne Platine)
+
+```bash
+~/.platformio/penv/bin/pio run -e sim -t exec
+```
+
+Dann <http://localhost:8032/sim> öffnen: links der Bildschirm (Klick = Touch), rechts die Weboberfläche. Es läuft der echte Code aus `src/` mit echten Abfahrten. Beim ersten Start ein WLAN antippen, jedes Passwort passt.
+
+- Einstellungen liegen in `.pio/sim-nvs.json`. Datei löschen = frisch geflashtes Gerät.
+- Der simulierte Bildschirm verhält sich wie die aktuellen Platinen: Ohne „Farben umkehren“ erscheint ein Negativ.
+- Nicht simuliert: Updates (melden immer „aktuell“), Touch-Kalibrierung, echtes WLAN, Speicherverbrauch und Geschwindigkeit des ESP32. Vor einem Release also weiterhin kurz auf einer Platine prüfen.
+
 ## Erste Einrichtung
 
 1. Einschalten. Es erscheint die WLAN-Liste. Netzwerk antippen, Passwort eintippen, OK.
