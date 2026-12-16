@@ -127,9 +127,9 @@ int HTTPClient::request(const char* post) {
 // --- incoming HTTP ---
 static const char* SIM_PAGE = R"html(<!doctype html><html lang="de"><meta charset="utf-8"><title>Busanzeige Simulator</title>
 <style>body{font:15px system-ui;margin:24px;display:flex;gap:32px;flex-wrap:wrap;background:#ddd;color:#222}
-canvas{width:640px;height:480px;image-rendering:pixelated;border:16px solid #222;border-radius:12px;cursor:pointer;background:#000}
+#frame{width:640px;padding:24px;background:#222;border-radius:12px}canvas{display:block;width:640px;height:480px;image-rendering:pixelated;cursor:pointer;background:#000}
 iframe{width:420px;height:800px;border:0;border-radius:12px;background:#fff}p{max-width:640px}</style>
-<div><canvas id="c" width="320" height="240"></canvas>
+<div><div id="frame"><canvas id="c" width="320" height="240"></canvas></div>
 <p><label><input type="checkbox" id="w" checked> WLAN verfügbar</label> · <a href="/dev" target="f">/dev</a> · <a href="/" target="f">Einstellungen</a></p>
 <p id="s">Klick auf den Bildschirm = Touch.</p></div><iframe name="f" src="/" title="Weboberfläche"></iframe>
 <script>
