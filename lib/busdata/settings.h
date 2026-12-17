@@ -6,7 +6,7 @@ constexpr int SETTINGS_JSON_LEN = 3600;  // 4 full stops; must stay below the 40
 struct Stop {
   char lid[128];
   char name[48];
-  char lines[256];  // "81,62"; "" = no line ticked, stop shows nothing
+  char lines[256];  // "81,SB54>H" (>H / >R = only that direction); "" = no line ticked, stop shows nothing
 };
 struct Settings {
   char provider[24];  // Provider id; "" until loaded, normalized to a known id on load

@@ -41,15 +41,31 @@ void test_hafas_dayPrefix() {
 void test_hafas_monthRollover() {
   TEST_ASSERT_EQUAL(localMinutes(2026, 12, 1, 0, 5), hafasMinutes("20261130", "01000500"));
 }
-void test_lineAllowed_empty() { TEST_ASSERT_TRUE(lineAllowed("81", "")); }
+void test_lineAllowed_empty() { TEST_ASSERT_TRUE(lineAllowed("81", 0, "")); }
 void test_lineAllowed_exactToken() {
-  TEST_ASSERT_FALSE(lineAllowed("1", "11,51"));
-  TEST_ASSERT_TRUE(lineAllowed("51", "11,51"));
-  TEST_ASSERT_TRUE(lineAllowed("11", "11,51"));
-  TEST_ASSERT_TRUE(lineAllowed("S 1", "U11,S1"));
-  TEST_ASSERT_TRUE(lineAllowed("S1", "S 1,U11"));
-  TEST_ASSERT_FALSE(lineAllowed("S 1", "S 11"));
-  TEST_ASSERT_FALSE(lineAllowed("S 11", "S1"));
+  TEST_ASSERT_FALSE(lineAllowed("1", 0, "11,51"));
+  TEST_ASSERT_TRUE(lineAllowed("51", 0, "11,51"));
+  TEST_ASSERT_TRUE(lineAllowed("11", 0, "11,51"));
+  TEST_ASSERT_TRUE(lineAllowed("S 1", 0, "U11,S1"));
+  TEST_ASSERT_TRUE(lineAllowed("S1", 0, "S 1,U11"));
+  TEST_ASSERT_FALSE(lineAllowed("S 1", 0, "S 11"));
+  TEST_ASSERT_FALSE(lineAllowed("S 11", 0, "S1"));
+}
+
+void test_lineAllowed_direction() {
+  TEST_ASSERT_TRUE(lineAllowed("SB54", 'H', "81,SB54>H"));
+  TEST_ASSERT_FALSE(lineAllowed("SB54", 'R', "SB54>H,81"));
+  TEST_ASSERT_TRUE(lineAllowed("SB54", 'R', "SB54"));
+  TEST_ASSERT_TRUE(lineAllowed("SB54", 0, "SB54>H"));
+  TEST_ASSERT_FALSE(lineAllowed("SB5", 'H', "SB54>H"));
+}
+void test_parse_direction() {
+  Departure out[2];
+  loadJson(R"({"svcResL":[{"err":"OK","res":{"common":{"prodL":[{"name":"Bus 11"}]},"jnyL":[
+    {"prodX":0,"dirFlg":"1","dirTxt":"A","date":"20261124","stbStop":{"dTimeS":"120000"}},
+    {"prodX":0,"dirFlg":"2","dirTxt":"B","date":"20261124","stbStop":{"dTimeS":"121000"}}]}}]})");
+  TEST_ASSERT_EQUAL(1, parseStationBoard(doc, "11>R", out, 2));
+  TEST_ASSERT_EQUAL_STRING("B", out[0].dest);
 }
 
 void test_parse_fixture_all() {
@@ -138,15 +154,15 @@ void test_uniqueLines() {
   loadFixture();
   Departure out[20];
   int n = parseStationBoard(doc, "", out, 20);
-  char lines[20][LINE_LEN];
+  LineInfo lines[20];
   int u = uniqueLines(out, n, lines, 20);
   TEST_ASSERT_TRUE(u >= 6);
   std::set<std::string> seen;
   int i11 = -1, i62 = -1;
   for (int i = 0; i < u; i++) {
-    TEST_ASSERT_TRUE(seen.insert(lines[i]).second);
-    if (!strcmp(lines[i], "11")) i11 = i;
-    if (!strcmp(lines[i], "62")) i62 = i;
+    TEST_ASSERT_TRUE(seen.insert(lines[i].name).second);
+    if (!strcmp(lines[i].name, "11")) i11 = i;
+    if (!strcmp(lines[i].name, "62")) i62 = i;
   }
   TEST_ASSERT_TRUE(i11 >= 0 && i62 > i11);
 }
@@ -214,6 +230,8 @@ int main() {
   RUN_TEST(test_hafas_monthRollover);
   RUN_TEST(test_lineAllowed_empty);
   RUN_TEST(test_lineAllowed_exactToken);
+  RUN_TEST(test_lineAllowed_direction);
+  RUN_TEST(test_parse_direction);
   RUN_TEST(test_parse_fixture_all);
   RUN_TEST(test_parse_lineStrip);
   RUN_TEST(test_parse_noRealtime);

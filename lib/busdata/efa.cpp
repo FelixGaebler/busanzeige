@@ -22,7 +22,15 @@ void efaDepartureFilter(JsonDocument& f) {
   e["isCancelled"] = true;
   e["realtimeStatus"] = true;
   e["transportation"]["number"] = true;
+  e["transportation"]["id"] = true;
   e["transportation"]["destination"]["name"] = true;
+}
+
+// "vrs:08576: :H:696" -> 'H'
+static char efaDir(const char* id) {
+  const char* e = strrchr(id, ':');
+  if (!e || e - id < 2 || e[-2] != ':') return 0;
+  return e[-1] == 'H' || e[-1] == 'R' ? e[-1] : 0;
 }
 
 static bool hasStatus(JsonVariant st, const char* want) {
@@ -44,7 +52,8 @@ int parseEfaDepartures(JsonDocument& doc, const char* csv, long off, Departure* 
     if (real >= 0 && real - plan > MAX_PLAUSIBLE_DELAY_MIN) continue;
     Departure& d = out[n];
     copyStr(d.line, number, sizeof d.line);
-    if (!lineAllowed(d.line, csv)) continue;
+    d.dir = efaDir(e["transportation"]["id"] | "");
+    if (!lineAllowed(d.line, d.dir, csv)) continue;
     copyStr(d.dest, e["transportation"]["destination"]["name"] | "", sizeof d.dest);
     d.planMin = plan + off;
     d.realMin = real >= 0 ? real + off : -1;
@@ -56,14 +65,17 @@ int parseEfaDepartures(JsonDocument& doc, const char* csv, long off, Departure* 
 
 void efaLineFilter(JsonDocument& f) {
   f.clear();
-  f["lines"].add<JsonObject>()["number"] = true;
+  JsonObject l = f["lines"].add<JsonObject>();
+  l["number"] = true;
+  l["id"] = true;
+  l["destination"]["name"] = true;
 }
 
-int parseEfaLines(JsonDocument& doc, char out[][LINE_LEN], int n, int max) {
+int parseEfaLines(JsonDocument& doc, LineInfo* out, int n, int max) {
   for (JsonObject l : doc["lines"].as<JsonArray>()) {
     char line[LINE_LEN];
     copyStr(line, l["number"] | "", sizeof line);  // cut like the departures, so they still match
-    n = addLine(out, n, max, line);
+    n = addLine(out, n, max, line, efaDir(l["id"] | ""), l["destination"]["name"] | "");
   }
   sortLines(out, n);
   return n;

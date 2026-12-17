@@ -20,7 +20,7 @@ int providerBoard(const Provider& p, const char* lid, const char* csv, Departure
   return -1;
 }
 
-int providerLines(const Provider& p, const char* lid, char out[][LINE_LEN], int max) {
+int providerLines(const Provider& p, const char* lid, LineInfo* out, int max) {
   constexpr int AHEAD = 100;  // look far ahead, so rarer lines can be ticked too
   static Departure deps[AHEAD];
   int n = providerBoard(p, lid, "", deps, AHEAD);

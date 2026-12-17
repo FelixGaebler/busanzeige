@@ -9,19 +9,27 @@ struct Departure {
   long planMin;   // minutes since 1970-01-01, local time
   long realMin;   // -1 = no realtime
   bool cancelled;
+  char dir;       // 'H' = out, 'R' = back, 0 = unknown
+};
+
+struct LineInfo {  // a line on offer in the web page
+  char name[LINE_LEN];
+  char to[2][64];  // destinations out / back, "Neureut / Hochstetten"; "" = none seen
 };
 
 long localMinutes(int year, int month, int day, int hour, int minute);
 long hafasMinutes(const char* yyyymmdd, const char* hafasTime);  // "HHMMSS" or "DDHHMMSS"
-bool lineAllowed(const char* line, const char* allowedCsv);        // "" = all (used for /api/lines; settings treat "" as none); ignores spaces
+// allowedCsv: "81,SB54>H" = 81 both ways, SB54 only out. "" = all (used for /api/lines; settings treat "" as none).
+// Ignores spaces; an unknown direction (0) always passes.
+bool lineAllowed(const char* line, char dir, const char* allowedCsv);
 void stationBoardFilter(JsonDocument& filter);
 int parseStationBoard(JsonDocument& doc, const char* allowedCsv, Departure* out, int max);  // -1 if err != OK
 long effectiveMin(const Departure& d);
 int delayMin(const Departure& d);
 void sortDepartures(Departure* d, int n);
-int addLine(char out[][LINE_LEN], int n, int max, const char* line);  // appends if new; returns the new count
-void sortLines(char lines[][LINE_LEN], int n);
-int uniqueLines(const Departure* d, int n, char out[][LINE_LEN], int max);
+int addLine(LineInfo* out, int n, int max, const char* line, char dir, const char* dest);  // new line or new destination; returns the new count
+void sortLines(LineInfo* lines, int n);
+int uniqueLines(const Departure* d, int n, LineInfo* out, int max);
 // merges per-stop lists (each any order) into out, sorted; returns count (<= max)
 int mergeDepartures(const Departure* const* lists, const int* counts, int nLists, Departure* out, int max);
 void copyStr(char* dst, const char* src, size_t size);  // truncating, UTF-8 safe, always terminated

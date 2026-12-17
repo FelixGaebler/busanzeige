@@ -25,6 +25,9 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .chip{font:700 1rem/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;min-width:48px;padding:10px 12px;border-radius:8px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
 .chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.dirs{margin-top:14px;display:grid;gap:8px}
+.dirs label{display:grid;grid-template-columns:minmax(48px,auto) 1fr;align-items:center;gap:10px;font-weight:700}
+.dirs select{min-width:0;padding:9px 10px;font-weight:400;text-overflow:ellipsis}
 .save{margin-top:24px;width:100%;font:700 1.05rem system-ui,sans-serif;padding:14px;border:0;border-radius:10px;background:var(--ink);color:#fff;cursor:pointer}
 .save:disabled{opacity:.5;cursor:default}
 .status{min-height:1.5em;margin-top:10px;font-weight:600}
@@ -57,7 +60,7 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 </main>
 <script>
 const MAX=4;let stops=[],provider="",invert=false;  // invert is set on /dev, kept as is here
-const linesOf={},key=l=>l.replaceAll(" ","");  // "S1" and "S 1" are the same line
+const linesOf={},bare=l=>l.split(">")[0],key=l=>bare(l).replaceAll(" ","");  // "S1" and "S 1" are the same line; "S1>H" = only that direction
 const $=id=>document.getElementById(id);
 function el(tag,props,...kids){const e=document.createElement(tag);Object.assign(e,props||{});kids.forEach(k=>e.append(k));return e}
 function setStatus(t,err){const s=$('status');s.textContent=t;s.className='status'+(err?' err':'')}
@@ -72,16 +75,23 @@ function render(){
   if(!stops.length){box.append(el('p',{className:'empty',textContent:'Noch keine Haltestelle. Suche oben nach einer Haltestelle.'}))}
   stops.forEach((s,i)=>{
     const known=linesOf[s.lid];
-    const all=[...(known||[]),...s.lines].filter((l,j,a)=>a.findIndex(x=>key(x)===key(l))===j).sort((a,b)=>(parseInt(a)||1e9)-(parseInt(b)||1e9)||a.localeCompare(b));
+    const all=[...(known||[]).map(l=>l.name),...s.lines.map(bare)].filter((l,j,a)=>a.findIndex(x=>key(x)===key(l))===j).sort((a,b)=>(parseInt(a)||1e9)-(parseInt(b)||1e9)||a.localeCompare(b));
     const chips=el('div',{className:'chips'});
     all.forEach(l=>{const on=s.lines.some(x=>key(x)===key(l));
       chips.append(el('button',{className:'chip',textContent:l,ariaPressed:String(on),onclick(){s.lines=on?s.lines.filter(x=>key(x)!==key(l)):[...s.lines,l];render()}}))});
+    const dirs=el('div',{className:'dirs'});
+    all.forEach(l=>{const at=s.lines.findIndex(x=>key(x)===key(l));if(at<0)return;
+      const info=(known||[]).find(x=>key(x.name)===key(l))||{},dir=s.lines[at].split('>')[1]||'';
+      if(!dir&&!(info.H&&info.R))return;  // only one direction here: nothing to choose
+      const sel=el('select',{onchange(){s.lines[at]=bare(s.lines[at])+(sel.value&&'>'+sel.value)}},el('option',{value:'',textContent:'Beide Richtungen'}),
+        ...['H','R'].map(d=>el('option',{value:d,textContent:info[d]?'Nur nach '+info[d]:d===dir?'Nur gewählte Richtung':'Nur Gegenrichtung'})));
+      sel.value=dir;dirs.append(el('label',{},l,sel))});
     const note=known===undefined?'Linien werden geladen …':known===null?'Linien konnten nicht geladen werden.':
       s.lines.length?'':'Keine Linie ausgewählt: Diese Haltestelle wird nicht angezeigt.';
     box.append(el('section',{className:'stop'},
       el('div',{className:'stop-head'},el('span',{className:'stop-name',textContent:s.name}),
         el('button',{className:'link',textContent:'Entfernen',onclick(){stops.splice(i,1);render()}})),
-      chips,el('p',{className:'note',textContent:note})));
+      chips,dirs,el('p',{className:'note',textContent:note})));
   });
   $('q').disabled=stops.length>=MAX;
   $('searchNote').textContent=stops.length>=MAX?'Höchstens 4 Haltestellen. Entferne eine, um eine neue hinzuzufügen.':'';

@@ -76,6 +76,11 @@ void test_fullSettingsFit() {  // everything ticked at 4 stops survives saving a
   TEST_ASSERT_TRUE(settingsFromJson(buf, r));
   TEST_ASSERT_EQUAL_STRING(s.stops[3].lines, r.stops[3].lines);
 }
+void test_direction() {  // also on the longest possible line name
+  Settings r{};
+  TEST_ASSERT_TRUE(settingsFromJson(R"({"stops":[{"lid":"x","lines":["81","SEV RB73 12>H"]}]})", r));
+  TEST_ASSERT_EQUAL_STRING("81,SEV RB73 12>H", r.stops[0].lines);
+}
 void test_brokenJson() {
   Settings r{};
   r.count = 3;
@@ -155,6 +160,7 @@ int main() {
   RUN_TEST(test_truncate);
   RUN_TEST(test_tooManyLines);
   RUN_TEST(test_fullSettingsFit);
+  RUN_TEST(test_direction);
   RUN_TEST(test_brokenJson);
   RUN_TEST(test_missingLid);
   RUN_TEST(test_utf8Truncate);

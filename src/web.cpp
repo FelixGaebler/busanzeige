@@ -64,14 +64,19 @@ static void handleSearch() {
 
 static void handleLines() {
   constexpr int MAX = 100;  // Essen Hauptbahnhof has about 50
-  static char lines[MAX][LINE_LEN];
+  static LineInfo lines[MAX];
   String lid = server.arg("lid");
   if (lid.isEmpty()) return server.send(400, "application/json", "[]");
   int n = providerLines(requestProvider(), lid.c_str(), lines, MAX);
   if (n < 0) return server.send(502, "application/json", "[]");
   JsonDocument out;
   JsonArray a = out.to<JsonArray>();
-  for (int i = 0; i < n; i++) a.add(lines[i]);
+  for (int i = 0; i < n; i++) {
+    JsonObject o = a.add<JsonObject>();
+    o["name"] = lines[i].name;
+    o["H"] = lines[i].to[0];
+    o["R"] = lines[i].to[1];
+  }
   sendJson(200, out);
 }
 

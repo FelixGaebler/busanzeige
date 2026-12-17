@@ -101,12 +101,29 @@ void test_empty() {
   loadDeps("{}");
   TEST_ASSERT_EQUAL(-1, parseEfaDepartures(doc, "", 60, out, 2));
 }
+void test_direction() {
+  JsonDocument f, d;
+  efaDepartureFilter(f);
+  deserializeJson(d, R"({"stopEvents":[
+    {"departureTimePlanned":"2026-12-17T11:00:00Z","transportation":{"id":"vrs:1: :H:696","number":"SB54","destination":{"name":"Overath"}}},
+    {"departureTimePlanned":"2026-12-17T11:05:00Z","transportation":{"id":"vrs:1: :R:696","number":"SB54","destination":{"name":"Eitorf"}}}]})",
+                  DeserializationOption::Filter(f));
+  Departure out[2];
+  TEST_ASSERT_EQUAL(2, parseEfaDepartures(d, "SB54", 60, out, 2));
+  TEST_ASSERT_EQUAL(1, parseEfaDepartures(d, "SB54>R", 60, out, 2));
+  TEST_ASSERT_EQUAL_STRING("Eitorf", out[0].dest);
+}
 void test_lines() {  // adds to the departures' lines; "S1" is the "S 1" already there
   JsonDocument d;
-  deserializeJson(d, R"({"lines":[{"number":"N11"},{"number":"S1"},{"number":"2"},{"number":"2"},{"number":""},{}]})");
-  char out[4][LINE_LEN] = {"C11", "S 1"};
+  deserializeJson(d, R"({"lines":[{"number":"N11"},{"number":"S1","id":"ddb:920S1:C:R:j26","destination":{"name":"Dortmund"}},{"number":"S1","id":"ddb:920S1: :H:j26","destination":{"name":"Solingen"}},{"number":"2"},{"number":"2"},{"number":""},{}]})");
+  LineInfo out[4] = {{"C11", {}}, {"S 1", {"", "Essen"}}};
   TEST_ASSERT_EQUAL(4, parseEfaLines(d, out, 2, 4));
-  TEST_ASSERT_EQUAL_STRING("2", out[3]);
+  TEST_ASSERT_EQUAL_STRING("2", out[3].name);
+  for (const LineInfo& l : out)
+    if (!strcmp(l.name, "S 1")) {
+      TEST_ASSERT_EQUAL_STRING("Solingen", l.to[0]);
+      TEST_ASSERT_EQUAL_STRING("Essen / Dortmund", l.to[1]);
+    }
   TEST_ASSERT_EQUAL(4, parseEfaLines(d, out, 4, 4));
 }
 void test_stops() {
@@ -133,6 +150,7 @@ int main() {
   RUN_TEST(test_cancelled);
   RUN_TEST(test_missing_number);
   RUN_TEST(test_empty);
+  RUN_TEST(test_direction);
   RUN_TEST(test_lines);
   RUN_TEST(test_stops);
   return UNITY_END();

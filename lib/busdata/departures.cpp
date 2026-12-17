@@ -54,12 +54,14 @@ static bool sameLine(const char* a, const char* b, size_t bLen) {
   }
 }
 
-bool lineAllowed(const char* line, const char* csv) {
+bool lineAllowed(const char* line, char dir, const char* csv) {
   if (!csv || !*csv) return true;
   for (const char* p = csv; *p;) {
     const char* e = strchr(p, ',');
     size_t tl = e ? size_t(e - p) : strlen(p);
-    if (sameLine(line, p, tl)) return true;
+    char want = 0;
+    if (tl > 2 && p[tl - 2] == '>') want = p[tl - 1], tl -= 2;
+    if (sameLine(line, p, tl) && (!want || !dir || want == dir)) return true;
     if (!e) break;
     p = e + 1;
   }
@@ -75,6 +77,7 @@ void stationBoardFilter(JsonDocument& f) {
   JsonObject j = res["jnyL"].add<JsonObject>();
   j["prodX"] = true;
   j["dirTxt"] = true;
+  j["dirFlg"] = true;
   j["date"] = true;
   j["isCncl"] = true;
   j["stbStop"]["dTimeS"] = true;
@@ -100,7 +103,9 @@ int parseStationBoard(JsonDocument& doc, const char* csv, Departure* out, int ma
     }
     Departure& d = out[n];
     copyStr(d.line, name, sizeof d.line);
-    if (!lineAllowed(d.line, csv)) continue;  // compare the stored value so web chips and filter agree
+    const char* flag = j["dirFlg"] | "";
+    d.dir = *flag == '1' ? 'H' : *flag == '2' ? 'R' : 0;
+    if (!lineAllowed(d.line, d.dir, csv)) continue;  // compare the stored value so web chips and filter agree
     n++;
     copyStr(d.dest, j["dirTxt"] | "", sizeof d.dest);
     d.planMin = hafasMinutes(date, ts);
@@ -121,31 +126,33 @@ void sortDepartures(Departure* d, int n) {
   std::stable_sort(d, d + n, [](const Departure& a, const Departure& b) { return effectiveMin(a) < effectiveMin(b); });
 }
 
-int addLine(char out[][LINE_LEN], int n, int max, const char* line) {
-  if (!*line || n >= max) return n;
-  for (int k = 0; k < n; k++)
-    if (sameLine(out[k], line, strlen(line))) return n;
-  copyStr(out[n], line, LINE_LEN);
-  return n + 1;
+int addLine(LineInfo* out, int n, int max, const char* line, char dir, const char* dest) {
+  if (!*line) return n;
+  int k = 0;
+  while (k < n && !sameLine(out[k].name, line, strlen(line))) k++;
+  if (k == n) {
+    if (n >= max) return n;
+    out[n] = LineInfo{};
+    copyStr(out[n++].name, line, LINE_LEN);
+  }
+  if (!dir || !*dest) return n;
+  char* to = out[k].to[dir == 'R'];
+  size_t used = strlen(to);
+  if (!used) copyStr(to, dest, sizeof out[k].to[0]);
+  else if (!strstr(to, dest) && used + 3 + strlen(dest) < sizeof out[k].to[0]) strcat(strcat(to, " / "), dest);
+  return n;
 }
 
-void sortLines(char out[][LINE_LEN], int u) {
-  auto less = [](const char* a, const char* b) {
-    long na = strtol(a, nullptr, 10), nb = strtol(b, nullptr, 10);
-    return na != nb ? na < nb : strcmp(a, b) < 0;
-  };
-  for (int i = 1; i < u; i++)  // insertion sort: char[8] rows aren't std::sort-able
-    for (int k = i; k > 0 && less(out[k], out[k - 1]); k--) {
-      char t[LINE_LEN];
-      memcpy(t, out[k], LINE_LEN);
-      memcpy(out[k], out[k - 1], LINE_LEN);
-      memcpy(out[k - 1], t, LINE_LEN);
-    }
+void sortLines(LineInfo* out, int n) {
+  std::sort(out, out + n, [](const LineInfo& a, const LineInfo& b) {
+    long na = strtol(a.name, nullptr, 10), nb = strtol(b.name, nullptr, 10);
+    return na != nb ? na < nb : strcmp(a.name, b.name) < 0;
+  });
 }
 
-int uniqueLines(const Departure* d, int n, char out[][LINE_LEN], int max) {
+int uniqueLines(const Departure* d, int n, LineInfo* out, int max) {
   int u = 0;
-  for (int i = 0; i < n; i++) u = addLine(out, u, max, d[i].line);
+  for (int i = 0; i < n; i++) u = addLine(out, u, max, d[i].line, d[i].dir, d[i].dest);
   sortLines(out, u);
   return u;
 }

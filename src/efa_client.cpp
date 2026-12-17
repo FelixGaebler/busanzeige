@@ -12,7 +12,7 @@ int efaBoard(const char* base, const char* stopId, const char* csv, long off, De
   return parseEfaDepartures(doc, csv, off, out, max);
 }
 
-int efaLines(const char* base, const char* stopId, char out[][LINE_LEN], int n, int max) {
+int efaLines(const char* base, const char* stopId, LineInfo* out, int n, int max) {
   String url = String(base) + "XML_SERVINGLINES_REQUEST?outputFormat=rapidJSON&type_sl=stopID&mode=odv&name_sl=" +
                urlEncode(stopId);
   JsonDocument filter, doc;
