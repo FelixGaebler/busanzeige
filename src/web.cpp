@@ -18,7 +18,7 @@ static void sendJson(int code, JsonDocument& doc) {
 }
 
 static void handleGetSettings() {
-  static char buf[1536];
+  static char buf[SETTINGS_JSON_LEN];
   settingsToJson(*live, buf, sizeof buf);
   server.send(200, "application/json", buf);
 }
@@ -26,7 +26,7 @@ static void handleGetSettings() {
 static void handlePostSettings() {
   // JSON content type forces a CORS preflight, so other websites can't change settings
   if (!server.header("Content-Type").startsWith("application/json")) return server.send(415, "application/json", "{\"ok\":false}");
-  Settings s;
+  static Settings s;  // static: keep off the 8 KB loop stack
   if (!settingsFromJson(server.arg("plain").c_str(), s)) return server.send(400, "application/json", "{\"ok\":false}");
   if (!saveSettings(s)) return server.send(500, "application/json", "{\"ok\":false}");
   *live = s;
@@ -63,18 +63,15 @@ static void handleSearch() {
 }
 
 static void handleLines() {
-  // look far ahead (up to 100 departures), so rare lines like night buses can be ticked too
-  constexpr int MAX = 100;
-  static Departure deps[MAX];
+  constexpr int MAX = 100;  // Essen Hauptbahnhof has about 50
+  static char lines[MAX][LINE_LEN];
   String lid = server.arg("lid");
   if (lid.isEmpty()) return server.send(400, "application/json", "[]");
-  int n = providerBoard(requestProvider(), lid.c_str(), "", deps, MAX);
+  int n = providerLines(requestProvider(), lid.c_str(), lines, MAX);
   if (n < 0) return server.send(502, "application/json", "[]");
-  char lines[20][LINE_LEN];
-  int u = uniqueLines(deps, n, lines, 20);
   JsonDocument out;
   JsonArray a = out.to<JsonArray>();
-  for (int i = 0; i < u; i++) a.add(lines[i]);
+  for (int i = 0; i < n; i++) a.add(lines[i]);
   sendJson(200, out);
 }
 

@@ -57,7 +57,7 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 </main>
 <script>
 const MAX=4;let stops=[],provider="",invert=false;  // invert is set on /dev, kept as is here
-const linesOf={};
+const linesOf={},key=l=>l.replaceAll(" ","");  // "S1" and "S 1" are the same line
 const $=id=>document.getElementById(id);
 function el(tag,props,...kids){const e=document.createElement(tag);Object.assign(e,props||{});kids.forEach(k=>e.append(k));return e}
 function setStatus(t,err){const s=$('status');s.textContent=t;s.className='status'+(err?' err':'')}
@@ -72,10 +72,10 @@ function render(){
   if(!stops.length){box.append(el('p',{className:'empty',textContent:'Noch keine Haltestelle. Suche oben nach einer Haltestelle.'}))}
   stops.forEach((s,i)=>{
     const known=linesOf[s.lid];
-    const all=[...new Set([...(known||[]),...s.lines])].sort((a,b)=>(parseInt(a)||1e9)-(parseInt(b)||1e9)||a.localeCompare(b));
+    const all=[...(known||[]),...s.lines].filter((l,j,a)=>a.findIndex(x=>key(x)===key(l))===j).sort((a,b)=>(parseInt(a)||1e9)-(parseInt(b)||1e9)||a.localeCompare(b));
     const chips=el('div',{className:'chips'});
-    all.forEach(l=>{const on=s.lines.includes(l);
-      chips.append(el('button',{className:'chip',textContent:l,ariaPressed:String(on),onclick(){s.lines=on?s.lines.filter(x=>x!==l):[...s.lines,l];render()}}))});
+    all.forEach(l=>{const on=s.lines.some(x=>key(x)===key(l));
+      chips.append(el('button',{className:'chip',textContent:l,ariaPressed:String(on),onclick(){s.lines=on?s.lines.filter(x=>key(x)!==key(l)):[...s.lines,l];render()}}))});
     const note=known===undefined?'Linien werden geladen …':known===null?'Linien konnten nicht geladen werden.':
       s.lines.length?'':'Keine Linie ausgewählt: Diese Haltestelle wird nicht angezeigt.';
     box.append(el('section',{className:'stop'},

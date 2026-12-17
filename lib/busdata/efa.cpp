@@ -54,6 +54,21 @@ int parseEfaDepartures(JsonDocument& doc, const char* csv, long off, Departure* 
   return n;
 }
 
+void efaLineFilter(JsonDocument& f) {
+  f.clear();
+  f["lines"].add<JsonObject>()["number"] = true;
+}
+
+int parseEfaLines(JsonDocument& doc, char out[][LINE_LEN], int n, int max) {
+  for (JsonObject l : doc["lines"].as<JsonArray>()) {
+    char line[LINE_LEN];
+    copyStr(line, l["number"] | "", sizeof line);  // cut like the departures, so they still match
+    n = addLine(out, n, max, line);
+  }
+  sortLines(out, n);
+  return n;
+}
+
 void efaStopFilter(JsonDocument& f) {
   f.clear();
   JsonObject l = f["locations"].add<JsonObject>();

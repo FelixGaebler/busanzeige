@@ -13,12 +13,14 @@ struct Departure {
 
 long localMinutes(int year, int month, int day, int hour, int minute);
 long hafasMinutes(const char* yyyymmdd, const char* hafasTime);  // "HHMMSS" or "DDHHMMSS"
-bool lineAllowed(const char* line, const char* allowedCsv);        // "" = all (used for /api/lines; settings treat "" as none)
+bool lineAllowed(const char* line, const char* allowedCsv);        // "" = all (used for /api/lines; settings treat "" as none); ignores spaces
 void stationBoardFilter(JsonDocument& filter);
 int parseStationBoard(JsonDocument& doc, const char* allowedCsv, Departure* out, int max);  // -1 if err != OK
 long effectiveMin(const Departure& d);
 int delayMin(const Departure& d);
 void sortDepartures(Departure* d, int n);
+int addLine(char out[][LINE_LEN], int n, int max, const char* line);  // appends if new; returns the new count
+void sortLines(char lines[][LINE_LEN], int n);
 int uniqueLines(const Departure* d, int n, char out[][LINE_LEN], int max);
 // merges per-stop lists (each any order) into out, sorted; returns count (<= max)
 int mergeDepartures(const Departure* const* lists, const int* counts, int nLists, Departure* out, int max);

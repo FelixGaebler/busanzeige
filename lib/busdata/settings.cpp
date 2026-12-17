@@ -13,7 +13,7 @@ size_t settingsToJson(const Settings& s, char* buf, size_t len) {
     o["lid"] = s.stops[i].lid;
     o["name"] = s.stops[i].name;
     JsonArray lines = o["lines"].to<JsonArray>();
-    char tmp[64];
+    char tmp[sizeof s.stops[i].lines];
     copyStr(tmp, s.stops[i].lines, sizeof tmp);
     for (char* t = strtok(tmp, ","); t; t = strtok(nullptr, ",")) lines.add(t);
   }

@@ -101,6 +101,14 @@ void test_empty() {
   loadDeps("{}");
   TEST_ASSERT_EQUAL(-1, parseEfaDepartures(doc, "", 60, out, 2));
 }
+void test_lines() {  // adds to the departures' lines; "S1" is the "S 1" already there
+  JsonDocument d;
+  deserializeJson(d, R"({"lines":[{"number":"N11"},{"number":"S1"},{"number":"2"},{"number":"2"},{"number":""},{}]})");
+  char out[4][LINE_LEN] = {"C11", "S 1"};
+  TEST_ASSERT_EQUAL(4, parseEfaLines(d, out, 2, 4));
+  TEST_ASSERT_EQUAL_STRING("2", out[3]);
+  TEST_ASSERT_EQUAL(4, parseEfaLines(d, out, 4, 4));
+}
 void test_stops() {
   JsonDocument f, d, res;
   efaStopFilter(f);
@@ -125,6 +133,7 @@ int main() {
   RUN_TEST(test_cancelled);
   RUN_TEST(test_missing_number);
   RUN_TEST(test_empty);
+  RUN_TEST(test_lines);
   RUN_TEST(test_stops);
   return UNITY_END();
 }

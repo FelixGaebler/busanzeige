@@ -43,13 +43,23 @@ long hafasMinutes(const char* date, const char* t) {
          dayOff * 1440L;
 }
 
+// EFA calls the same line "S1" in its line list and "S 1" on departures, so spaces don't count
+static bool sameLine(const char* a, const char* b, size_t bLen) {
+  const char* bEnd = b + bLen;
+  for (;; a++, b++) {
+    while (*a == ' ') a++;
+    while (b < bEnd && *b == ' ') b++;
+    if (!*a || b == bEnd) return !*a && b == bEnd;
+    if (*a != *b) return false;
+  }
+}
+
 bool lineAllowed(const char* line, const char* csv) {
   if (!csv || !*csv) return true;
-  size_t len = strlen(line);
   for (const char* p = csv; *p;) {
     const char* e = strchr(p, ',');
     size_t tl = e ? size_t(e - p) : strlen(p);
-    if (tl == len && !strncmp(p, line, len)) return true;
+    if (sameLine(line, p, tl)) return true;
     if (!e) break;
     p = e + 1;
   }
@@ -111,13 +121,15 @@ void sortDepartures(Departure* d, int n) {
   std::stable_sort(d, d + n, [](const Departure& a, const Departure& b) { return effectiveMin(a) < effectiveMin(b); });
 }
 
-int uniqueLines(const Departure* d, int n, char out[][LINE_LEN], int max) {
-  int u = 0;
-  for (int i = 0; i < n && u < max; i++) {
-    bool dup = false;
-    for (int k = 0; k < u && !dup; k++) dup = !strcmp(out[k], d[i].line);
-    if (!dup) copyStr(out[u++], d[i].line, LINE_LEN);
-  }
+int addLine(char out[][LINE_LEN], int n, int max, const char* line) {
+  if (!*line || n >= max) return n;
+  for (int k = 0; k < n; k++)
+    if (sameLine(out[k], line, strlen(line))) return n;
+  copyStr(out[n], line, LINE_LEN);
+  return n + 1;
+}
+
+void sortLines(char out[][LINE_LEN], int u) {
   auto less = [](const char* a, const char* b) {
     long na = strtol(a, nullptr, 10), nb = strtol(b, nullptr, 10);
     return na != nb ? na < nb : strcmp(a, b) < 0;
@@ -129,6 +141,12 @@ int uniqueLines(const Departure* d, int n, char out[][LINE_LEN], int max) {
       memcpy(out[k], out[k - 1], LINE_LEN);
       memcpy(out[k - 1], t, LINE_LEN);
     }
+}
+
+int uniqueLines(const Departure* d, int n, char out[][LINE_LEN], int max) {
+  int u = 0;
+  for (int i = 0; i < n; i++) u = addLine(out, u, max, d[i].line);
+  sortLines(out, u);
   return u;
 }
 

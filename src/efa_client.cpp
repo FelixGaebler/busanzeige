@@ -12,6 +12,15 @@ int efaBoard(const char* base, const char* stopId, const char* csv, long off, De
   return parseEfaDepartures(doc, csv, off, out, max);
 }
 
+int efaLines(const char* base, const char* stopId, char out[][LINE_LEN], int n, int max) {
+  String url = String(base) + "XML_SERVINGLINES_REQUEST?outputFormat=rapidJSON&type_sl=stopID&mode=odv&name_sl=" +
+               urlEncode(stopId);
+  JsonDocument filter, doc;
+  efaLineFilter(filter);
+  if (!httpJson(url.c_str(), nullptr, filter, doc)) return n;  // the lines from the departures are still useful
+  return parseEfaLines(doc, out, n, max);
+}
+
 int efaSearch(const char* base, const char* query, JsonDocument& result) {
   String url = String(base) + "XML_STOPFINDER_REQUEST?outputFormat=rapidJSON&type_sf=any&anyObjFilter_sf=2&name_sf=" +
                urlEncode(query);

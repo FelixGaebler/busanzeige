@@ -46,6 +46,10 @@ void test_lineAllowed_exactToken() {
   TEST_ASSERT_FALSE(lineAllowed("1", "11,51"));
   TEST_ASSERT_TRUE(lineAllowed("51", "11,51"));
   TEST_ASSERT_TRUE(lineAllowed("11", "11,51"));
+  TEST_ASSERT_TRUE(lineAllowed("S 1", "U11,S1"));
+  TEST_ASSERT_TRUE(lineAllowed("S1", "S 1,U11"));
+  TEST_ASSERT_FALSE(lineAllowed("S 1", "S 11"));
+  TEST_ASSERT_FALSE(lineAllowed("S 11", "S1"));
 }
 
 void test_parse_fixture_all() {

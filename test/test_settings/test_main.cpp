@@ -52,15 +52,29 @@ void test_truncate() {
 }
 void test_tooManyLines() {
   std::string j = "{\"stops\":[{\"lid\":\"x\",\"name\":\"n\",\"lines\":[";
-  for (int i = 0; i < 30; i++) j += std::string(i ? "," : "") + "\"" + std::to_string(100 + i) + "\"";
+  for (int i = 0; i < 100; i++) j += std::string(i ? "," : "") + "\"" + std::to_string(100 + i) + "\"";
   j += "]}]}";
   Settings r{};
   TEST_ASSERT_TRUE(settingsFromJson(j.c_str(), r));
   const char* l = r.stops[0].lines;
   size_t n = strlen(l);
-  TEST_ASSERT_TRUE(n <= 63 && n > 0);
+  TEST_ASSERT_TRUE(n < sizeof r.stops[0].lines && n > 0);
   TEST_ASSERT_NOT_EQUAL(',', l[n - 1]);
   TEST_ASSERT_EQUAL(0, (n + 1) % 4);  // only whole 3-digit entries "100,101,..."
+}
+void test_fullSettingsFit() {  // everything ticked at 4 stops survives saving and fits the buffer
+  Settings s{};
+  s.count = MAX_STOPS;
+  for (Stop& st : s.stops) {
+    memset(st.lid, 'x', sizeof st.lid - 1);
+    memset(st.name, 'n', sizeof st.name - 1);
+    for (size_t i = 0; i < sizeof st.lines - 1; i++) st.lines[i] = i % 2 ? ',' : '1';
+  }
+  memset(s.hide, 'h', sizeof s.hide - 1);
+  TEST_ASSERT_TRUE(settingsToJson(s, buf, sizeof buf) < size_t(SETTINGS_JSON_LEN) - 1);
+  Settings r{};
+  TEST_ASSERT_TRUE(settingsFromJson(buf, r));
+  TEST_ASSERT_EQUAL_STRING(s.stops[3].lines, r.stops[3].lines);
 }
 void test_brokenJson() {
   Settings r{};
@@ -140,6 +154,7 @@ int main() {
   RUN_TEST(test_maxStops);
   RUN_TEST(test_truncate);
   RUN_TEST(test_tooManyLines);
+  RUN_TEST(test_fullSettingsFit);
   RUN_TEST(test_brokenJson);
   RUN_TEST(test_missingLid);
   RUN_TEST(test_utf8Truncate);
