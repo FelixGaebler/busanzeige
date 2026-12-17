@@ -13,6 +13,7 @@ static const uint8_t* F_SMALL = u8g2_font_helvR10_tf;
 
 constexpr int HEAD_H = 35, COLS_Y = 35, COLS_H = 22, ROW_Y = 57, ROW_H = 36, ROWS = 5;
 constexpr int X_LINE = 8, X_DEST = 56, X_MIN_R = 312;
+constexpr int LINE_MAX_W = 80;  // any 4 characters fit; longer names ("SEV RB73") are cut to leave room for the destination
 
 void setInverted(bool on) {
   tft.invertDisplay(on);
@@ -56,7 +57,7 @@ static void fitText(char* s, int maxW) {
   }
 }
 
-static void drawRow(int i, const Departure* d, long nowMin) {
+static void drawRow(int i, const Departure* d, long nowMin, int xDest) {
   row.fillSprite(i % 2 ? C_ROW2 : C_ROW1);
   if (d) {
     const int base = 25;
@@ -84,13 +85,13 @@ static void drawRow(int i, const Departure* d, long nowMin) {
     char line[sizeof d->line];
     strcpy(line, d->line);
     u8f.setFont(F_BOLD);
-    fitText(line, X_DEST - X_LINE - 4);
+    fitText(line, LINE_MAX_W);
     textAt(row, X_LINE, base, F_BOLD, C_TEXT, line);
     char dest[sizeof d->dest];
     strcpy(dest, d->dest);
     u8f.setFont(F_REG);
-    fitText(dest, left - 10 - X_DEST);
-    textAt(row, X_DEST, base, F_REG, C_TEXT, dest);
+    fitText(dest, left - 10 - xDest);
+    textAt(row, xDest, base, F_REG, C_TEXT, dest);
   }
   row.pushSprite(0, ROW_Y + i * ROW_H);
   u8f.begin(tft);
@@ -105,18 +106,22 @@ void drawBoard(const Departure* d, int n, long nowMin, const char* clock, BoardS
     int w = u8f.getUTF8Width(clock);
     textAt(tft, 310 - w - 8, 24, F_SMALL, C_WHITE, st == BoardStatus::OFFLINE ? "offline" : "veraltet", true);
   }
+  int xDest = X_DEST;  // moves right when a visible line name needs more room
+  u8f.setFont(F_BOLD);
+  for (int i = 0; i < ROWS && i < n; i++)
+    xDest = max(xDest, X_LINE + min(int(u8f.getUTF8Width(d[i].line)), LINE_MAX_W) + 8);
   tft.fillRect(0, COLS_Y, 320, COLS_H, C_HEAD);
   textAt(tft, X_LINE, COLS_Y + 16, F_SMALL, C_GREY, "Linie");
-  textAt(tft, X_DEST, COLS_Y + 16, F_SMALL, C_GREY, "Ziel");
+  textAt(tft, xDest, COLS_Y + 16, F_SMALL, C_GREY, "Ziel");
   textAt(tft, X_MIN_R, COLS_Y + 16, F_SMALL, C_GREY, "Min", true);
   if (n <= 0) {
-    for (int i = 0; i < ROWS; i++) drawRow(i, nullptr, nowMin);
+    for (int i = 0; i < ROWS; i++) drawRow(i, nullptr, nowMin, xDest);
     const char* msg = st == BoardStatus::NO_DATA ? "Keine Daten" : "Keine Abfahrten";
     u8f.setFont(F_REG);
     textAt(tft, 160 - u8f.getUTF8Width(msg) / 2, ROW_Y + 2 * ROW_H + 24, F_REG, C_GREY, msg);
     return;
   }
-  for (int i = 0; i < ROWS; i++) drawRow(i, i < n ? &d[i] : nullptr, nowMin);
+  for (int i = 0; i < ROWS; i++) drawRow(i, i < n ? &d[i] : nullptr, nowMin, xDest);
 }
 
 constexpr int BTN_X = 80, BTN_Y = 196, BTN_W = 160, BTN_H = 38;
