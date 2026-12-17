@@ -10,6 +10,7 @@
 
 static const char* MANIFEST_URL = "https://github.com/FelixGaebler/busanzeige/releases/latest/download/manifest.json";
 constexpr int MAX_UNHEALTHY_BOOTS = 3;
+constexpr int MAX_DOWNLOAD_ATTEMPTS = 10;
 constexpr uint32_t BOOT_GRACE_MS = 5 * 60 * 1000;  // no automatic check right after boot
 
 extern const uint8_t x509_crt_bundle_start[] asm("_binary_data_cert_x509_crt_bundle_bin_start");
@@ -84,6 +85,64 @@ static void fail(const char* msg) {
   Serial.printf("ota: %s\n", msg);
 }
 
+// Writes m.url into the update partition; returns an error text or nullptr. A dropped connection resumes where it stopped.
+static const char* download(WiFiClientSecure& tls, HTTPClient& http, const Manifest& m) {
+  static uint8_t buf[1024];
+  static char err[sizeof status.error];
+  int done = 0, len = 0, lastPct = -1, code = 0;
+  for (int attempt = 0; attempt < MAX_DOWNLOAD_ATTEMPTS; attempt++) {
+    if (attempt) {
+      Serial.printf("ota: attempt %d at %d of %d (http %d, rssi %d)\n", attempt + 1, done, len, code, WiFi.RSSI());
+      tls.stop();  // before end(), which would otherwise keep the half-read connection for reuse
+      http.end();
+      delay(3000);  // gives a lost WLAN time to reconnect
+    }
+    if (!http.begin(tls, m.url)) continue;
+    if (done) http.addHeader("Range", "bytes=" + String(done) + "-");
+    code = http.GET();
+    if (code != (done ? 206 : 200)) continue;
+    if (!len) {
+      len = http.getSize();
+      if (len <= 0) {
+        len = 0;
+        continue;
+      }
+      if (!Update.begin(len)) return "Zu wenig Speicher für Update";
+      Update.setMD5(m.md5);
+    } else if (http.getSize() != len - done) {
+      continue;  // not the rest of the same file
+    }
+    WiFiClient* s = http.getStreamPtr();
+    uint32_t lastData = millis();
+    while (done < len && millis() - lastData < 15000) {
+      int avail = s->available();
+      if (avail <= 0) {
+        if (!http.connected()) break;
+        delay(5);
+        continue;
+      }
+      int n = s->readBytes(buf, min(avail, int(sizeof buf)));
+      if (n <= 0) continue;
+      if (Update.write(buf, n) != size_t(n)) {
+        snprintf(err, sizeof err, "Speicherfehler: %s", Update.errorString());
+        return err;
+      }
+      done += n;
+      lastData = millis();
+      int pct = int(int64_t(done) * 100 / len);
+      if (pct != lastPct) drawUpdateProgress(pct, m.version), lastPct = pct;
+    }
+    if (len && done == len) {
+      http.end();
+      return nullptr;
+    }
+  }
+  tls.stop();
+  http.end();
+  snprintf(err, sizeof err, "Abbruch bei %d %% (HTTP %d, WLAN %d dBm)", len ? int(int64_t(done) * 100 / len) : 0, code, WiFi.RSSI());
+  return err;
+}
+
 static void checkAndInstall() {
   status.state = OtaState::CHECKING;
   status.error[0] = 0;
@@ -118,40 +177,13 @@ static void checkAndInstall() {
 
   status.state = OtaState::INSTALLING;
   drawUpdateProgress(0, m.version);
-  if (!http.begin(tls, m.url)) return fail("Download fehlgeschlagen");
-  code = http.GET();
-  int len = http.getSize();
-  if (code != 200 || len <= 0) {
-    http.end();
-    return fail("Download fehlgeschlagen");
+  if (const char* err = download(tls, http, m)) {
+    Update.abort();  // the old version stays active
+    return fail(err);
   }
-  if (!Update.begin(len)) {
-    http.end();
-    return fail("Zu wenig Speicher für Update");
-  }
-  Update.setMD5(m.md5);
-  WiFiClient* s = http.getStreamPtr();
-  static uint8_t buf[1024];
-  int done = 0, lastPct = -1;
-  uint32_t lastData = millis();
-  while (done < len && millis() - lastData < 15000) {
-    int avail = s->available();
-    if (avail <= 0) {
-      if (!http.connected()) break;
-      delay(5);
-      continue;
-    }
-    int n = s->readBytes(buf, min(avail, int(sizeof buf)));
-    if (Update.write(buf, n) != size_t(n)) break;
-    done += n;
-    lastData = millis();
-    int pct = int(int64_t(done) * 100 / len);
-    if (pct != lastPct) drawUpdateProgress(pct, m.version), lastPct = pct;
-  }
-  http.end();
-  if (done != len || !Update.end(true)) {  // end() verifies the MD5; on failure the old version stays active
+  if (!Update.end(true)) {  // verifies the MD5
     Update.abort();
-    return fail(done != len ? "Download abgebrochen" : "Prüfsumme falsch");
+    return fail("Prüfsumme falsch");
   }
   Preferences p;
   p.begin("ota", false);
