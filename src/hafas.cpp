@@ -20,7 +20,7 @@ int hafasStationBoard(const Provider& p, const char* lid, const char* csv, Depar
   r["meth"] = "StationBoard";
   r["req"]["type"] = "DEP";
   r["req"]["stbLoc"]["lid"] = lid;
-  r["req"]["maxJny"] = 60;  // line filter is applied on-device; 20 covered only ~15 min at busy stops
+  r["req"]["maxJny"] = 100;  // line filter is applied on-device; 60 covered only 25 min at Hamburg-Altona
   r["req"]["dur"] = 90;
   stationBoardFilter(filter);
   if (!post(p.endpoint, req, filter, doc)) return -1;
