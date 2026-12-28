@@ -63,6 +63,9 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 <h2>Ziele kürzen</h2>
 <input type="text" id="hide" placeholder="z. B. Bochum, Chemnitz" autocomplete="off" aria-label="Wörter, die aus den Zielen entfernt werden">
 <p class="note">Diese Wörter werden aus den Zielen auf der Anzeige entfernt, mehrere mit Komma trennen. Aus „Bochum Blankensteiner Str.“ wird so „Blankensteiner Str.“.</p>
+<h2>Animationen</h2>
+<label class="toggle"><input type="checkbox" id="animate"> Fahrzeuge holen Abfahrten ab</label>
+<p class="note">Ist eine Abfahrt vorbei, fährt das passende Fahrzeug durchs Bild und nimmt sie mit, die anderen rücken nach. Aus: Alles springt ohne Bewegung um.</p>
 <h2>Nachtmodus</h2>
 <label class="toggle"><input type="checkbox" id="night"> Nachts dunkler</label>
 <div class="times"><label>Von<input type="time" id="nFrom" value="22:00"></label><label>Bis<input type="time" id="nTo" value="06:00"></label></div>
@@ -130,7 +133,7 @@ const nightUi=()=>{$('nFrom').disabled=$('nTo').disabled=!$('night').checked};
 $('night').onchange=nightUi;
 $('save').onclick=async()=>{
   $('save').disabled=true;setStatus('');
-  try{const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider,stops,hide:$('hide').value.split(',').map(w=>w.trim()).filter(Boolean),invert,night:{on:$('night').checked,from:$('nFrom').value,to:$('nTo').value}})});
+  try{const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider,stops,hide:$('hide').value.split(',').map(w=>w.trim()).filter(Boolean),invert,animate:$('animate').checked,night:{on:$('night').checked,from:$('nFrom').value,to:$('nTo').value}})});
     if(!r.ok)throw 0;setStatus('Gespeichert. Die Anzeige aktualisiert sich gleich.')}
   catch(e){setStatus('Speichern fehlgeschlagen. Ist die Busanzeige noch im WLAN?',true)}
   $('save').disabled=false;
@@ -166,7 +169,7 @@ $('provider').addEventListener('change',e=>{
 
 (async()=>{
   try{const r=await fetch('/api/providers');(await r.json()).forEach(p=>$('provider').append(el('option',{value:p.id,textContent:p.name})))}catch(e){}
-  try{const r=await fetch('/api/settings');const c=await r.json();stops=c.stops||[];provider=c.provider||'';$('hide').value=(c.hide||[]).join(', ');invert=!!c.invert;
+  try{const r=await fetch('/api/settings');const c=await r.json();stops=c.stops||[];provider=c.provider||'';$('hide').value=(c.hide||[]).join(', ');invert=!!c.invert;$('animate').checked=c.animate!==false;
     if(c.night){$('night').checked=c.night.on;$('nFrom').value=c.night.from;$('nTo').value=c.night.to}}catch(e){}
   nightUi();
   if(provider)$('provider').value=provider;else provider=$('provider').value;

@@ -24,6 +24,8 @@ void efaDepartureFilter(JsonDocument& f) {
   e["transportation"]["number"] = true;
   e["transportation"]["id"] = true;
   e["transportation"]["destination"]["name"] = true;
+  e["transportation"]["product"]["class"] = true;
+  e["transportation"]["operator"]["code"] = true;
 }
 
 // "vrs:08576: :H:696" -> 'H'
@@ -59,6 +61,9 @@ int parseEfaDepartures(JsonDocument& doc, const char* csv, long off, Departure* 
     d.planMin = plan + off;
     d.realMin = real >= 0 ? real + off : -1;
     d.cancelled = (e["isCancelled"] | false) || hasStatus(e["realtimeStatus"], "TRIP_CANCELLED");
+    d.kind = efaKind(e["transportation"]["product"]["class"] | -1);
+    d.op = operatorOf(e["transportation"]["operator"]["code"] | "");
+    d.car = 0;
     n++;
   }
   return n;

@@ -35,6 +35,7 @@ size_t settingsToJson(const Settings& s, char* buf, size_t len) {
   copyStr(tmp, s.hide, sizeof tmp);
   for (char* t = strtok(tmp, ","); t; t = strtok(nullptr, ",")) hide.add(t);
   doc["invert"] = s.invert;
+  doc["animate"] = s.animate;
   JsonObject n = doc["night"].to<JsonObject>();
   n["on"] = s.night;
   char t[6];
@@ -77,6 +78,7 @@ bool settingsFromJson(const char* json, Settings& out) {
     used += strlen(w);
   }
   s.invert = doc["invert"] | false;
+  s.animate = doc["animate"] | true;
   s.night = doc["night"]["on"] | false;
   s.nightFrom = parseHhmm(doc["night"]["from"] | "", 22 * 60);
   s.nightTo = parseHhmm(doc["night"]["to"] | "", 6 * 60);

@@ -53,8 +53,10 @@ class TFT_eSprite : public TFT_eSPI {
   void setColorDepth(int) {}
   void createSprite(int sw, int sh) { w = sw, h = sh, px.assign(sw * sh, 0); }
   void fillSprite(uint16_t c) { fillScreen(c); }
-  void pushSprite(int x, int y) {
-    for (int j = 0; j < h; j++)
-      for (int i = 0; i < w; i++) out->fillRect(x + i, y + j, 1, 1, px[j * w + i]);
+  void pushSprite(int x, int y) { pushSprite(x, y, 0, 0, w, h); }
+  bool pushSprite(int x, int y, int sx, int sy, int sw, int sh) {
+    for (int j = 0; j < sh; j++)
+      for (int i = 0; i < sw; i++) out->fillRect(x + i, y + j, 1, 1, px[(sy + j) * w + sx + i]);
+    return true;
   }
 };

@@ -92,6 +92,15 @@ void test_walk() {
   settingsToJson(r, buf, sizeof buf);
   TEST_ASSERT_NOT_NULL(strstr(buf, "\"walk\":7"));
 }
+void test_animate() {
+  Settings r{};
+  TEST_ASSERT_TRUE(settingsFromJson(R"({"stops":[]})", r));  // old saved settings
+  TEST_ASSERT_TRUE(r.animate);
+  TEST_ASSERT_TRUE(settingsFromJson(R"({"stops":[],"animate":false})", r));
+  TEST_ASSERT_FALSE(r.animate);
+  settingsToJson(r, buf, sizeof buf);
+  TEST_ASSERT_NOT_NULL(strstr(buf, "\"animate\":false"));
+}
 void test_brokenJson() {
   Settings r{};
   r.count = 3;
@@ -201,6 +210,7 @@ int main() {
   RUN_TEST(test_fullSettingsFit);
   RUN_TEST(test_direction);
   RUN_TEST(test_walk);
+  RUN_TEST(test_animate);
   RUN_TEST(test_brokenJson);
   RUN_TEST(test_missingLid);
   RUN_TEST(test_utf8Truncate);

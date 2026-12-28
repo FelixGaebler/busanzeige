@@ -147,6 +147,38 @@ void test_leave() {  // five minutes on foot: gone five minutes before it is
   d.walk = 0;
   TEST_ASSERT_EQUAL(103, leaveMin(d));
 }
+static Departure trip(const char* line, long plan, long real = -1, int walk = 0) {
+  Departure d{};
+  strcpy(d.line, line), strcpy(d.dest, "Hbf");
+  d.planMin = plan, d.realMin = real, d.walk = walk;
+  return d;
+}
+void test_leavingRow() {
+  Departure shown[3] = {trip("1", 100), trip("2", 102, 104), trip("3", 110, -1, 5)}, all[3] = {shown[0], shown[1], shown[2]};
+  TEST_ASSERT_EQUAL(-1, leavingRow(shown, 3, all, 3, 100));  // "jetzt" stays for its minute
+  TEST_ASSERT_EQUAL(0, leavingRow(shown, 3, all, 3, 101));
+  TEST_ASSERT_EQUAL(-1, leavingRow(shown + 1, 2, all, 3, 104));
+  TEST_ASSERT_EQUAL(0, leavingRow(shown + 1, 2, all, 3, 105));
+  TEST_ASSERT_EQUAL(0, leavingRow(shown + 2, 1, all, 3, 106));  // out of reach on foot
+  all[0].realMin = 107;  // late: only further down
+  TEST_ASSERT_EQUAL(-1, leavingRow(shown, 3, all, 3, 101));
+  TEST_ASSERT_EQUAL(0, leavingRow(shown, 3, all + 1, 2, 100));   // no longer listed, and it was due
+  TEST_ASSERT_EQUAL(-1, leavingRow(shown, 3, all + 1, 2, 95));   // no longer listed, but it was not
+  shown[0].cancelled = true;
+  TEST_ASSERT_EQUAL(-1, leavingRow(shown, 3, all + 1, 2, 101));  // nothing comes
+}
+void test_parse_vehicle() {  // both feeds say what comes, and whose it is
+  Departure out[2];
+  loadJson(R"({"svcResL":[{"err":"OK","res":{"common":{"opL":[{"name":"VHH"},{"name":"Hamburger Hochbahn AG"}],"prodL":[
+    {"name":"U3","oprX":1,"prodCtx":{"catOutL":"U"}},{"name":"Bus 5"}]},"jnyL":[
+    {"prodX":0,"dirTxt":"A","date":"20261124","stbStop":{"dTimeS":"120000"}},
+    {"prodX":1,"dirTxt":"B","date":"20261124","stbStop":{"dTimeS":"121000"}}]}}]})");
+  TEST_ASSERT_EQUAL(2, parseStationBoard(doc, "", out, 2));
+  TEST_ASSERT_TRUE(Kind::METRO == out[0].kind);
+  TEST_ASSERT_EQUAL(operatorOf("Hamburger Hochbahn AG"), out[0].op);
+  TEST_ASSERT_TRUE(Kind::OTHER == out[1].kind);
+  TEST_ASSERT_EQUAL(0, out[1].op);
+}
 void test_sort() {
   Departure d[3]{};
   d[0].planMin = 10; d[0].realMin = -1;
@@ -252,6 +284,8 @@ int main() {
   RUN_TEST(test_parse_maxRespected);
   RUN_TEST(test_delay_early);
   RUN_TEST(test_leave);
+  RUN_TEST(test_leavingRow);
+  RUN_TEST(test_parse_vehicle);
   RUN_TEST(test_sort);
   RUN_TEST(test_uniqueLines);
   RUN_TEST(test_hideWords);

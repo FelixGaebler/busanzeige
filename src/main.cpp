@@ -5,13 +5,14 @@
 #include "display.h"
 #include "ota.h"
 #include "provider.h"
+#include "stage.h"
 #include "store.h"
 #include "touch.h"
 #include "web.h"
 #include "wifisetup.h"
 
 constexpr uint32_t REFRESH_MS = 30000, INFO_MS = 5000, CONNECT_MS = 15000;
-constexpr int PER_STOP = 20, SHOWN = 5;
+constexpr int PER_STOP = 20;
 
 enum class State { WIFI_SETUP, BOARD, INFO };
 static State state;
@@ -75,6 +76,7 @@ static void fetch() {
     for (int k = 0; k < got; k++) {
       hideWords(buf[k].dest, settings.hide);
       buf[k].walk = settings.stops[i].walk;
+      buf[k].car = carFor(settings.provider, buf[k].line, buf[k].kind, buf[k].op);
     }
     memcpy(perStop[i], buf, sizeof(Departure) * got);
     perStopCount[i] = got;
@@ -98,27 +100,26 @@ static void resetStopCache() {
 }
 
 static void showBoard() {
-  if (!clockReady()) return drawMessage("Abfahrten", "Uhrzeit wird geladen ...");
+  if (!clockReady()) return stageStop(), drawMessage("Abfahrten", "Uhrzeit wird geladen ...");
   bool anyLines = false;
   for (int i = 0; i < settings.count; i++) anyLines |= *settings.stops[i].lines != 0;
   if (!anyLines) {
     drawnMinute = nowMinutes(nullptr);  // draw once per minute, not every loop (flickers)
+    stageStop();
     char url[48];
     snprintf(url, sizeof url, "http://%s/", WiFi.localIP().toString().c_str());
     return drawMessage(settings.count ? "Keine Linie ausgewählt" : "Keine Haltestelle", url);
   }
-  char hhmm[6];
-  long now = nowMinutes(hhmm);
-  Departure shown[SHOWN];
-  int n = 0;
-  for (int i = 0; i < allCount && n < SHOWN; i++)
-    if (leaveMin(all[i]) >= now) shown[n++] = all[i];
-  BoardStatus st = WiFi.status() != WL_CONNECTED ? BoardStatus::OFFLINE
-                   : !everFetched                ? BoardStatus::NO_DATA
-                   : !lastFetchOk                ? BoardStatus::STALE
-                                                 : BoardStatus::OK;
-  drawBoard(shown, everFetched ? n : 0, now, hhmm, st);
-  drawnMinute = now;
+  Board next;
+  next.now = nowMinutes(next.clock);
+  for (int i = 0; everFetched && i < allCount && next.n < SHOWN; i++)
+    if (leaveMin(all[i]) >= next.now) next.rows[next.n++] = all[i];
+  next.status = WiFi.status() != WL_CONNECTED ? BoardStatus::OFFLINE
+                : !everFetched                ? BoardStatus::NO_DATA
+                : !lastFetchOk                ? BoardStatus::STALE
+                                              : BoardStatus::OK;
+  stageShow(next, all, allCount, settings.animate);
+  drawnMinute = next.now;
 }
 
 static void enterBoard() {
@@ -164,7 +165,9 @@ void setup() {
 
 void loop() {
   int x, y;
-  webLoop();
+  // a web request takes up to a quarter of a second, and a moving vehicle would stand still for that long
+  static uint32_t served = 0;
+  if (!stageBusy() || millis() - served > 4000) webLoop(), served = millis();
   if (state == State::WIFI_SETUP) {
     otaMarkHealthy();  // the setup screen works, so this version is usable
     int r = wifiSetupLoop();
@@ -187,7 +190,8 @@ void loop() {
   }
   static bool inverted = settings.invert;
   if (settings.invert != inverted) setInverted(inverted = settings.invert);  // applies right after saving
-  if (online && clockReady() && (refreshNow || millis() - lastFetch > REFRESH_MS)) {
+  if (settingsChanged) stageStop();
+  if (online && clockReady() && !stageBusy() && (refreshNow || millis() - lastFetch > REFRESH_MS)) {
     if (refreshNow && settingsChanged) resetStopCache(), settingsChanged = false;
     refreshNow = false;
     lastFetch = millis();
@@ -197,10 +201,11 @@ void loop() {
 
   // a version that runs 90 s without crashing is usable, even if the provider is down
   if (millis() > 90000) otaMarkHealthy();
-  if (otaLoop(clockReady()) && state == State::BOARD) showBoard();  // repaint over a failed update screen
+  if (otaLoop(clockReady()) && state == State::BOARD) stageStop(), showBoard();  // repaint over a failed update screen
   if (state == State::BOARD) {
-    if (clockReady() && nowMinutes(nullptr) != drawnMinute) showBoard();
+    if (stageLoop() || (clockReady() && nowMinutes(nullptr) != drawnMinute)) showBoard();
     if (touchGet(x, y)) {
+      stageStop();
       drawInfo(WiFi.localIP().toString().c_str(), WiFi.SSID().c_str(), brightness);
       infoStart = millis();
       state = State::INFO;

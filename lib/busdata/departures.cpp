@@ -54,6 +54,8 @@ static bool sameLine(const char* a, const char* b, size_t bLen) {
   }
 }
 
+bool sameLine(const char* a, const char* b) { return sameLine(a, b, strlen(b)); }
+
 bool lineAllowed(const char* line, char dir, const char* csv) {
   if (!csv || !*csv) return true;
   for (const char* p = csv; *p;) {
@@ -73,7 +75,11 @@ void stationBoardFilter(JsonDocument& f) {
   JsonObject r = f["svcResL"].add<JsonObject>();
   r["err"] = true;
   JsonObject res = r["res"].to<JsonObject>();
-  res["common"]["prodL"].add<JsonObject>()["name"] = true;
+  JsonObject p = res["common"]["prodL"].add<JsonObject>();
+  p["name"] = true;
+  p["oprX"] = true;
+  p["prodCtx"]["catOutL"] = true;
+  res["common"]["opL"].add<JsonObject>()["name"] = true;
   JsonObject j = res["jnyL"].add<JsonObject>();
   j["prodX"] = true;
   j["dirTxt"] = true;
@@ -89,7 +95,7 @@ int parseStationBoard(JsonDocument& doc, const char* csv, Departure* out, int ma
   JsonObject r = doc["svcResL"][0];
   const char* err = r["err"] | "";
   if (strcmp(err, "OK")) return -1;
-  JsonArray prods = r["res"]["common"]["prodL"];
+  JsonArray prods = r["res"]["common"]["prodL"], ops = r["res"]["common"]["opL"];
   int n = 0;
   for (JsonObject j : r["res"]["jnyL"].as<JsonArray>()) {
     if (n >= max) break;
@@ -113,6 +119,10 @@ int parseStationBoard(JsonDocument& doc, const char* csv, Departure* out, int ma
     const char* tr = j["stbStop"]["dTimeR"] | "";
     d.realMin = (strlen(tr) == 6 || strlen(tr) == 8) ? hafasMinutes(date, tr) : -1;
     d.cancelled = (j["isCncl"] | false) || (j["stbStop"]["dCncl"] | false);
+    JsonVariant prod = prods[j["prodX"] | -1];
+    d.kind = hafasKind(prod["prodCtx"]["catOutL"] | "");
+    d.op = operatorOf(ops[prod["oprX"] | -1]["name"] | "");
+    d.car = 0;
   }
   return n;
 }
@@ -127,6 +137,22 @@ int delayMin(const Departure& d) {
 
 void sortDepartures(Departure* d, int n) {
   std::stable_sort(d, d + n, [](const Departure& a, const Departure& b) { return effectiveMin(a) < effectiveMin(b); });
+}
+
+bool sameTrip(const Departure& a, const Departure& b) {
+  return a.planMin == b.planMin && a.walk == b.walk && !strcmp(a.line, b.line) && !strcmp(a.dest, b.dest);
+}
+
+int leavingRow(const Departure* shown, int n, const Departure* all, int allCount, long nowMin) {
+  for (int i = 0; i < n; i++) {
+    const Departure* d = nullptr;  // what is known about it now
+    for (int k = 0; k < allCount && !d; k++)
+      if (sameTrip(shown[i], all[k])) d = &all[k];
+    // The network no longer lists it: it has left if it was due anyway.
+    const bool over = d ? leaveMin(*d) < nowMin : leaveMin(shown[i]) <= nowMin + 1;
+    if (over && !shown[i].cancelled && !(d && d->cancelled)) return i;
+  }
+  return -1;
 }
 
 int addLine(LineInfo* out, int n, int max, const char* line, char dir, const char* dest) {
