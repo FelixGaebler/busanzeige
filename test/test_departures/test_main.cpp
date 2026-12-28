@@ -107,6 +107,17 @@ void test_parse_filter() {
   for (int i = 0; i < n; i++)
     TEST_ASSERT_TRUE(!strcmp(out[i].line, "12") || !strcmp(out[i].line, "62"));
 }
+void test_parse_hamburg() {  // ferries like buses: only the number; and no double spaces
+  Departure out[2];
+  loadJson(R"({"svcResL":[{"err":"OK","res":{"common":{"prodL":[{"name":"Fäh 62"},{"name":"S1"}]},"jnyL":[
+    {"prodX":0,"dirTxt":"Finkenwerder","date":"20261124","stbStop":{"dTimeS":"120000"}},
+    {"prodX":1,"dirTxt":"S  Rissen","date":"20261124","stbStop":{"dTimeS":"121000"}}]}}]})");
+  TEST_ASSERT_EQUAL(1, parseStationBoard(doc, "62", out, 2));
+  TEST_ASSERT_EQUAL_STRING("62", out[0].line);
+  TEST_ASSERT_EQUAL(2, parseStationBoard(doc, "", out, 2));
+  TEST_ASSERT_EQUAL_STRING("S1", out[1].line);
+  TEST_ASSERT_EQUAL_STRING("S Rissen", out[1].dest);
+}
 void test_parse_cancelled() {
   Departure out[4];
   loadJson(R"({"svcResL":[{"err":"OK","res":{"common":{"prodL":[{"name":"Bus 5"}]},"jnyL":[
@@ -239,6 +250,7 @@ int main() {
   RUN_TEST(test_parse_lineStrip);
   RUN_TEST(test_parse_noRealtime);
   RUN_TEST(test_parse_filter);
+  RUN_TEST(test_parse_hamburg);
   RUN_TEST(test_parse_cancelled);
   RUN_TEST(test_parse_error);
   RUN_TEST(test_parse_emptyList);

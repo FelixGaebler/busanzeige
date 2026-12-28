@@ -100,6 +100,8 @@ int parseStationBoard(JsonDocument& doc, const char* csv, Departure* out, int ma
     if (!strncmp(name, "Bus", 3)) {
       name += 3;
       while (*name == ' ') name++;
+    } else if (!strncmp(name, "Fäh ", 5)) {
+      name += 5;  // Hamburg: "Fäh 62"; at the pier it is just 62
     }
     Departure& d = out[n];
     copyStr(d.line, name, sizeof d.line);
@@ -108,6 +110,7 @@ int parseStationBoard(JsonDocument& doc, const char* csv, Departure* out, int ma
     if (!lineAllowed(d.line, d.dir, csv)) continue;  // compare the stored value so web chips and filter agree
     n++;
     copyStr(d.dest, j["dirTxt"] | "", sizeof d.dest);
+    *std::unique(d.dest, d.dest + strlen(d.dest), [](char a, char b) { return a == ' ' && b == ' '; }) = 0;  // "S  Rissen"
     d.planMin = hafasMinutes(date, ts);
     const char* tr = j["stbStop"]["dTimeR"] | "";
     d.realMin = (strlen(tr) == 6 || strlen(tr) == 8) ? hafasMinutes(date, tr) : -1;
