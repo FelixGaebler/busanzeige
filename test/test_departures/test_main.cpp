@@ -140,6 +140,13 @@ void test_delay_early() {
   d.realMin = 98;
   TEST_ASSERT_EQUAL(0, delayMin(d));
 }
+void test_leave() {  // five minutes on foot: gone five minutes before it is
+  Departure d{};
+  d.planMin = 100, d.realMin = 103, d.walk = 5;
+  TEST_ASSERT_EQUAL(98, leaveMin(d));
+  d.walk = 0;
+  TEST_ASSERT_EQUAL(103, leaveMin(d));
+}
 void test_sort() {
   Departure d[3]{};
   d[0].planMin = 10; d[0].realMin = -1;
@@ -244,6 +251,7 @@ int main() {
   RUN_TEST(test_parse_emptyList);
   RUN_TEST(test_parse_maxRespected);
   RUN_TEST(test_delay_early);
+  RUN_TEST(test_leave);
   RUN_TEST(test_sort);
   RUN_TEST(test_uniqueLines);
   RUN_TEST(test_hideWords);

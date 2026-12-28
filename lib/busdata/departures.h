@@ -10,6 +10,7 @@ struct Departure {
   long realMin;   // -1 = no realtime
   bool cancelled;
   char dir;       // 'H' = out, 'R' = back, 0 = unknown
+  uint8_t walk;   // minutes on foot to its stop
 };
 
 struct LineInfo {  // a line on offer in the web page
@@ -25,6 +26,7 @@ bool lineAllowed(const char* line, char dir, const char* allowedCsv);
 void stationBoardFilter(JsonDocument& filter);
 int parseStationBoard(JsonDocument& doc, const char* allowedCsv, Departure* out, int max);  // -1 if err != OK
 long effectiveMin(const Departure& d);
+long leaveMin(const Departure& d);  // when to leave home at the latest; after that it is off the board
 int delayMin(const Departure& d);
 void sortDepartures(Departure* d, int n);
 int addLine(LineInfo* out, int n, int max, const char* line, char dir, const char* dest);  // new line or new destination; returns the new count

@@ -72,7 +72,10 @@ static void fetch() {
       allOk = false;  // keep that stop's previous departures
       continue;
     }
-    for (int k = 0; k < got; k++) hideWords(buf[k].dest, settings.hide);
+    for (int k = 0; k < got; k++) {
+      hideWords(buf[k].dest, settings.hide);
+      buf[k].walk = settings.stops[i].walk;
+    }
     memcpy(perStop[i], buf, sizeof(Departure) * got);
     perStopCount[i] = got;
     perStopOk[i] = true;
@@ -109,7 +112,7 @@ static void showBoard() {
   Departure shown[SHOWN];
   int n = 0;
   for (int i = 0; i < allCount && n < SHOWN; i++)
-    if (effectiveMin(all[i]) >= now) shown[n++] = all[i];
+    if (leaveMin(all[i]) >= now) shown[n++] = all[i];
   BoardStatus st = WiFi.status() != WL_CONNECTED ? BoardStatus::OFFLINE
                    : !everFetched                ? BoardStatus::NO_DATA
                    : !lastFetchOk                ? BoardStatus::STALE

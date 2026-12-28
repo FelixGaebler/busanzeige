@@ -53,6 +53,7 @@ int parseEfaDepartures(JsonDocument& doc, const char* csv, long off, Departure* 
     Departure& d = out[n];
     copyStr(d.line, number, sizeof d.line);
     d.dir = efaDir(e["transportation"]["id"] | "");
+    d.walk = 0;
     if (!lineAllowed(d.line, d.dir, csv)) continue;
     copyStr(d.dest, e["transportation"]["destination"]["name"] | "", sizeof d.dest);
     d.planMin = plan + off;

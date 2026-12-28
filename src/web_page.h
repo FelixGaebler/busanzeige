@@ -27,6 +27,8 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 .chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .dirs{margin-top:14px;display:grid;gap:8px}
 .dirs label{display:grid;grid-template-columns:minmax(48px,auto) 1fr;align-items:center;gap:10px;font-weight:700}
+.walk{display:flex;align-items:center;gap:8px;margin-top:14px;font-weight:700}
+.walk input{width:76px;font:inherit;font-weight:400;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .dirs select{min-width:0;padding:9px 10px;font-weight:400;text-overflow:ellipsis}
 .save{margin-top:24px;width:100%;font:700 1.05rem system-ui,sans-serif;padding:14px;border:0;border-radius:10px;background:var(--ink);color:#fff;cursor:pointer}
 .save:disabled{opacity:.5;cursor:default}
@@ -57,6 +59,7 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 
 <h2>Angezeigte Haltestellen</h2>
 <div id="stops"></div>
+<p class="note">Fußweg: Was du von hier aus nicht mehr erreichst, verschwindet von der Anzeige. 0 = alles anzeigen.</p>
 <h2>Ziele kürzen</h2>
 <input type="text" id="hide" placeholder="z. B. Bochum, Chemnitz" autocomplete="off" aria-label="Wörter, die aus den Zielen entfernt werden">
 <p class="note">Diese Wörter werden aus den Zielen auf der Anzeige entfernt, mehrere mit Komma trennen. Aus „Bochum Blankensteiner Str.“ wird so „Blankensteiner Str.“.</p>
@@ -101,7 +104,8 @@ function render(){
     box.append(el('section',{className:'stop'},
       el('div',{className:'stop-head'},el('span',{className:'stop-name',textContent:s.name}),
         el('button',{className:'link',textContent:'Entfernen',onclick(){stops.splice(i,1);render()}})),
-      chips,dirs,el('p',{className:'note',textContent:note})));
+      chips,dirs,el('label',{className:'walk'},'Fußweg',el('input',{type:'number',min:0,max:60,inputMode:'numeric',value:s.walk||0,oninput(e){s.walk=Math.min(60,Math.max(0,parseInt(e.target.value)||0))}}),'Minuten'),
+      el('p',{className:'note',textContent:note})));
   });
   $('q').disabled=stops.length>=MAX;
   $('searchNote').textContent=stops.length>=MAX?'Höchstens 4 Haltestellen. Entferne eine, um eine neue hinzuzufügen.':'';
@@ -118,7 +122,7 @@ async function search(){
     else $('searchNote').textContent='';
     list.forEach(h=>ul.append(el('li',{},el('button',{textContent:h.name,onclick(){
       if(stops.some(s=>s.lid===h.lid)||stops.length>=MAX)return;
-      const s={lid:h.lid,name:h.name,lines:[]};stops.push(s);ul.replaceChildren();$('q').value='';render();loadLines(s)}}))));
+      const s={lid:h.lid,name:h.name,lines:[],walk:0};stops.push(s);ul.replaceChildren();$('q').value='';render();loadLines(s)}}))));
   }catch(e){$('searchNote').textContent='Suche nicht möglich: Der Anbieter antwortet gerade nicht.'}
 }
 

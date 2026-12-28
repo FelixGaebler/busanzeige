@@ -82,6 +82,8 @@ Die komplette Firmware liegt hier. Sie läuft auf dem ESP32-2432S028R mit 2,8"-T
 
 Über die Info-Ansicht (Bildschirm antippen) geht es zurück zur WLAN-Einrichtung. Dort lässt sich auch die Helligkeit einstellen.
 
+**Fußweg:** Je Haltestelle lässt sich eintragen, wie viele Minuten es zu Fuß dorthin sind. Abfahrten, die nicht mehr zu schaffen sind, verschwinden dann von selbst.
+
 ## 👀 Was die Anzeige bedeutet
 
 | Anzeige | Bedeutung |

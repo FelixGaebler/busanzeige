@@ -105,6 +105,7 @@ int parseStationBoard(JsonDocument& doc, const char* csv, Departure* out, int ma
     copyStr(d.line, name, sizeof d.line);
     const char* flag = j["dirFlg"] | "";
     d.dir = *flag == '1' ? 'H' : *flag == '2' ? 'R' : 0;
+    d.walk = 0;
     if (!lineAllowed(d.line, d.dir, csv)) continue;  // compare the stored value so web chips and filter agree
     n++;
     copyStr(d.dest, j["dirTxt"] | "", sizeof d.dest);
@@ -117,6 +118,8 @@ int parseStationBoard(JsonDocument& doc, const char* csv, Departure* out, int ma
 }
 
 long effectiveMin(const Departure& d) { return d.realMin >= 0 ? d.realMin : d.planMin; }
+
+long leaveMin(const Departure& d) { return effectiveMin(d) - d.walk; }
 
 int delayMin(const Departure& d) {
   return d.realMin >= 0 && d.realMin > d.planMin ? int(d.realMin - d.planMin) : 0;
