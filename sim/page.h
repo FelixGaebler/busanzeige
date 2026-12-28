@@ -12,11 +12,11 @@ body{display:flex;flex-direction:column;min-height:100vh;min-width:max-content;b
 #stop{position:relative;flex:none;width:calc(164*var(--mm));height:calc(160*var(--mm))}
 #stop svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 /* display panel: own element, so a screenshot tool can pick it; only the canvas inside is touch */
-/* bezel 86 x 60 mm, window 57.8 x 45.8 mm with the wide 20 mm border on the mast side */
+/* bezel 86 x 60 mm, window 57.8 x 45.8 mm with the wide 20 mm border away from the mast */
 #frame{position:absolute;left:calc(27.3*var(--mm));top:0;width:calc(86*var(--mm));height:calc(60*var(--mm));background:var(--black);border-radius:calc(1*var(--mm))}
-#recess{position:absolute;left:calc(20.4*var(--mm));top:calc(6.6*var(--mm));width:calc(57.8*var(--mm));height:calc(45.8*var(--mm));
+#recess{position:absolute;left:calc(6.8*var(--mm));top:calc(6.6*var(--mm));width:calc(57.8*var(--mm));height:calc(45.8*var(--mm));
   background:#000;border:calc(.8*var(--mm)) solid;border-color:#0c0d0e #2b2d30 #34363a #131416}
-#c{position:absolute;left:calc(20.5*var(--mm));top:calc(7.9*var(--mm));width:calc(57.6*var(--mm));height:calc(43.2*var(--mm));background:#000;cursor:pointer}
+#c{position:absolute;left:calc(6.9*var(--mm));top:calc(7.9*var(--mm));width:calc(57.6*var(--mm));height:calc(43.2*var(--mm));background:#000;cursor:pointer}
 
 #phone{position:relative;flex:none;width:calc(433px*var(--k));height:calc(892px*var(--k))}
 #phone::before{content:"";position:absolute;left:8%;right:8%;bottom:-4px;height:9px;border-radius:50%;background:#8e6330}
