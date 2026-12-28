@@ -189,8 +189,17 @@ void hideWords(char* s, const char* csv) {
     if (!n) continue;
     for (char* p = out; *p;) {
       bool hit = !strncasecmp(p, w, n) && (p == out || !wordByte(p[-1])) && !wordByte(p[n]);
-      if (hit) memmove(p, p + n, strlen(p + n) + 1);
-      else p++;
+      if (!hit) {
+        p++;
+        continue;
+      }
+      // inside "(b Hamburg)": drop the whole bracket, a lone "(b )" would be left otherwise
+      char *open = p, *close = p + n;
+      while (open > out && open[-1] != '(' && open[-1] != ')') open--;
+      while (*close && *close != ')' && *close != '(') close++;
+      if (open > out && open[-1] == '(' && *close == ')') p = open - 1, n = close + 1 - p;
+      memmove(p, p + n, strlen(p + n) + 1);
+      n = strlen(w);
     }
   }
   // tidy up: no leading/trailing separators, single spaces

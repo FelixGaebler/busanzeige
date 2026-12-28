@@ -40,7 +40,7 @@ Neue Funktionen und Verkehrsverbünde kommen automatisch über das Internet.
 <td valign="top">
 
 ### 🚌 Deine Linien
-Mehrere Haltestellen, frei wählbare Linien, je Linie auch nur eine Richtung.
+Mehrere Haltestellen, frei wählbare Linien, je Linie auch nur eine Richtung. Lange Ortsnamen lassen sich kürzen: aus „Hamburg Airport“ wird „Airport“.
 
 </td>
 <td valign="top">

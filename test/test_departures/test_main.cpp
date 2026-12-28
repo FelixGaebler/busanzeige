@@ -218,6 +218,9 @@ void test_hideWords() {
   checkHide("Bochum", "Bochum", "Bochum");                // never empty
   checkHide("Kiel Hbf", "", "Kiel Hbf");
   checkHide("Hbf Kiel", "Kiel", "Hbf");
+  checkHide("Schenefeld(b Hamburg) Aneken", "Hamburg", "Schenefeld Aneken");  // whole bracket goes
+  checkHide("Wedel(Holstein)", "Hamburg", "Wedel(Holstein)");
+  checkHide("Hamburg Airport (Flughafen)", "Hamburg", "Airport (Flughafen)");
 }
 int main() {
   UNITY_BEGIN();
