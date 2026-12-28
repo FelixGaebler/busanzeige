@@ -116,6 +116,8 @@ Hinweis für macOS: Die Homebrew-`pio` läuft mit Python 3.15, die ESP32-Plattfo
 ~/.platformio/penv/bin/pio run -e sim -t exec
 ```
 
+Unter Windows heißt der Befehl `%USERPROFILE%\.platformio\penv\Scripts\pio.exe`.
+
 Dann <http://localhost:8032/sim> öffnen. Das Foto oben stammt daraus. Links ist die Haltestelle: Ein Klick auf den Bildschirm zählt als Touch, ein Klick auf das schwarze Gehäuse nicht. Rechts ist die Weboberfläche in einem iPhone mit benutzbarer Adressleiste. Es läuft der echte Code aus `src/` mit echten Abfahrten. Beim ersten Start ein WLAN antippen, jedes Passwort passt.
 
 - Einstellungen liegen in `.pio/sim-nvs.json`. Datei löschen = frisch geflashtes Gerät.

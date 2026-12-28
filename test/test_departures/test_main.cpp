@@ -28,18 +28,26 @@ static void loadFixture(const char* path = "test/fixtures/stationboard_dreiecksp
 void setUp() {}
 void tearDown() {}
 
-void test_localMinutes_epoch() { TEST_ASSERT_EQUAL(0, localMinutes(1970, 1, 1, 0, 0)); }
-void test_localMinutes_leap() {
-  TEST_ASSERT_EQUAL(localMinutes(2024, 2, 28, 0, 0) + 2 * 1440, localMinutes(2024, 3, 1, 0, 0));
+void test_minutesOf_epoch() { TEST_ASSERT_EQUAL(0, minutesOf(1970, 1, 1, 0, 0)); }
+void test_minutesOf_leap() {
+  TEST_ASSERT_EQUAL(minutesOf(2024, 2, 28, 0, 0) + 2 * 1440, minutesOf(2024, 3, 1, 0, 0));
 }
 void test_hafas_plain() {
-  TEST_ASSERT_EQUAL(localMinutes(2026, 11, 24, 19, 56), hafasMinutes("20261124", "195600"));
+  TEST_ASSERT_EQUAL(minutesOf(2026, 11, 24, 18, 56), hafasMinutes("20261124", "195600"));
 }
 void test_hafas_dayPrefix() {
-  TEST_ASSERT_EQUAL(localMinutes(2026, 11, 25, 0, 15), hafasMinutes("20261124", "01001500"));
+  TEST_ASSERT_EQUAL(minutesOf(2026, 11, 24, 23, 15), hafasMinutes("20261124", "01001500"));
 }
 void test_hafas_monthRollover() {
-  TEST_ASSERT_EQUAL(localMinutes(2026, 12, 1, 0, 5), hafasMinutes("20261130", "01000500"));
+  TEST_ASSERT_EQUAL(minutesOf(2026, 11, 30, 23, 5), hafasMinutes("20261130", "01000500"));
+}
+void test_hafas_clockChange() {  // the time between two trips is right in the nights the clocks change
+  TEST_ASSERT_EQUAL(minutesOf(2026, 7, 1, 10, 0), hafasMinutes("20260701", "120000"));
+  TEST_ASSERT_EQUAL(minutesOf(2026, 3, 29, 0, 59), hafasMinutes("20260329", "015900"));
+  TEST_ASSERT_EQUAL(minutesOf(2026, 3, 29, 1, 5), hafasMinutes("20260329", "030500"));
+  TEST_ASSERT_EQUAL(minutesOf(2026, 3, 29, 1, 5), hafasMinutes("20260328", "01030500"));
+  TEST_ASSERT_EQUAL(minutesOf(2026, 10, 24, 23, 59), hafasMinutes("20261025", "015900"));
+  TEST_ASSERT_EQUAL(minutesOf(2026, 10, 25, 2, 5), hafasMinutes("20261025", "030500"));
 }
 void test_lineAllowed_empty() { TEST_ASSERT_TRUE(lineAllowed("81", 0, "")); }
 void test_lineAllowed_exactToken() {
@@ -106,6 +114,17 @@ void test_parse_filter() {
   TEST_ASSERT_TRUE(n >= 3);
   for (int i = 0; i < n; i++)
     TEST_ASSERT_TRUE(!strcmp(out[i].line, "12") || !strcmp(out[i].line, "62"));
+}
+void test_parse_hamburg() {  // ferries like buses: only the number; and no double spaces
+  Departure out[2];
+  loadJson(R"({"svcResL":[{"err":"OK","res":{"common":{"prodL":[{"name":"Fäh 62"},{"name":"S1"}]},"jnyL":[
+    {"prodX":0,"dirTxt":"Finkenwerder","date":"20261124","stbStop":{"dTimeS":"120000"}},
+    {"prodX":1,"dirTxt":"S  Rissen","date":"20261124","stbStop":{"dTimeS":"121000"}}]}}]})");
+  TEST_ASSERT_EQUAL(1, parseStationBoard(doc, "62", out, 2));
+  TEST_ASSERT_EQUAL_STRING("62", out[0].line);
+  TEST_ASSERT_EQUAL(2, parseStationBoard(doc, "", out, 2));
+  TEST_ASSERT_EQUAL_STRING("S1", out[1].line);
+  TEST_ASSERT_EQUAL_STRING("S Rissen", out[1].dest);
 }
 void test_parse_cancelled() {
   Departure out[4];
@@ -226,11 +245,12 @@ int main() {
   UNITY_BEGIN();
   RUN_TEST(test_parse_longLineName);
   RUN_TEST(test_merge_keepsPerStop);
-  RUN_TEST(test_localMinutes_epoch);
-  RUN_TEST(test_localMinutes_leap);
+  RUN_TEST(test_minutesOf_epoch);
+  RUN_TEST(test_minutesOf_leap);
   RUN_TEST(test_hafas_plain);
   RUN_TEST(test_hafas_dayPrefix);
   RUN_TEST(test_hafas_monthRollover);
+  RUN_TEST(test_hafas_clockChange);
   RUN_TEST(test_lineAllowed_empty);
   RUN_TEST(test_lineAllowed_exactToken);
   RUN_TEST(test_lineAllowed_direction);
@@ -239,6 +259,7 @@ int main() {
   RUN_TEST(test_parse_lineStrip);
   RUN_TEST(test_parse_noRealtime);
   RUN_TEST(test_parse_filter);
+  RUN_TEST(test_parse_hamburg);
   RUN_TEST(test_parse_cancelled);
   RUN_TEST(test_parse_error);
   RUN_TEST(test_parse_emptyList);

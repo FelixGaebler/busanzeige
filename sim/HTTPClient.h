@@ -3,7 +3,7 @@
 #include <sstream>
 #include "WiFiClientSecure.h"
 
-// Real requests to the real providers, via the system's libcurl.
+// Real requests to the real providers, via the system's libcurl or WinHTTP.
 class HTTPClient {
   std::string url, header;
   std::istringstream body;

@@ -2,14 +2,14 @@
 #include "efa.h"
 #include "net.h"
 
-int efaBoard(const char* base, const char* stopId, const char* csv, long off, Departure* out, int max) {
+int efaBoard(const char* base, const char* stopId, const char* csv, Departure* out, int max) {
   String url = String(base) +
                "XML_DM_REQUEST?outputFormat=rapidJSON&type_dm=stop&mode=direct&useRealtime=1&limit=100&name_dm=" +
                urlEncode(stopId);
   JsonDocument filter, doc;
   efaDepartureFilter(filter);
   if (!httpJson(url.c_str(), nullptr, filter, doc)) return -1;
-  return parseEfaDepartures(doc, csv, off, out, max);
+  return parseEfaDepartures(doc, csv, out, max);
 }
 
 int efaLines(const char* base, const char* stopId, LineInfo* out, int n, int max) {
