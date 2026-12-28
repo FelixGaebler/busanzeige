@@ -209,7 +209,6 @@ void loop() {
       wifiSetupStart(true);
     } else if (hit == InfoHit::DIMMER || hit == InfoHit::BRIGHTER) {
       brightness = constrain(brightness + (hit == InfoHit::BRIGHTER ? 1 : -1), 1, BRIGHT_LEVELS);
-      setBacklight(brightness);
       drawBrightness(brightness);
       saveBrightness();
       infoStart = millis();  // keep the info screen open while adjusting
@@ -218,4 +217,14 @@ void loop() {
       showBoard();
     }
   }
+  // night mode: lowest level on the board; the info view keeps the chosen level so it can be read
+  int level = brightness;
+  if (state == State::BOARD && settings.night && clockReady()) {
+    time_t t = time(nullptr);
+    struct tm tm;
+    localtime_r(&t, &tm);
+    if (inNight(settings.nightFrom, settings.nightTo, tm.tm_hour * 60 + tm.tm_min)) level = 1;
+  }
+  static int shownLevel = 0;
+  if (level != shownLevel) setBacklight(shownLevel = level);
 }

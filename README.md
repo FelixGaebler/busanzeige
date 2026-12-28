@@ -45,8 +45,8 @@ Mehrere Haltestellen, frei wählbare Linien, je Linie auch nur eine Richtung.
 </td>
 <td valign="top">
 
-### ✂️ Kurze Ziele
-Lange Ortsnamen kürzen: aus „Hamburg Airport“ wird „Airport“.
+### 🌙 Nachtmodus
+Im eingestellten Zeitraum, z. B. 22 bis 6 Uhr, leuchtet die Anzeige nur ganz schwach.
 
 </td>
 <td valign="top">

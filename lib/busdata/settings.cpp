@@ -1,8 +1,20 @@
 #include "settings.h"
 #include <ArduinoJson.h>
+#include <cstdio>
 #include <cstring>
 #include "departures.h"
 #include "providers.h"
+
+static int parseHhmm(const char* t, int fallback) {  // "6:30" or "06:30"
+  int h, m;
+  char end;
+  if (sscanf(t, "%d:%d%c", &h, &m, &end) != 2 || h < 0 || h > 23 || m < 0 || m > 59) return fallback;
+  return h * 60 + m;
+}
+
+bool inNight(int from, int to, int m) {
+  return from < to ? m >= from && m < to : from > to && (m >= from || m < to);
+}
 
 size_t settingsToJson(const Settings& s, char* buf, size_t len) {
   JsonDocument doc;
@@ -22,6 +34,11 @@ size_t settingsToJson(const Settings& s, char* buf, size_t len) {
   copyStr(tmp, s.hide, sizeof tmp);
   for (char* t = strtok(tmp, ","); t; t = strtok(nullptr, ",")) hide.add(t);
   doc["invert"] = s.invert;
+  JsonObject n = doc["night"].to<JsonObject>();
+  n["on"] = s.night;
+  char t[6];
+  snprintf(t, sizeof t, "%02d:%02d", s.nightFrom / 60, s.nightFrom % 60), n["from"] = t;
+  snprintf(t, sizeof t, "%02d:%02d", s.nightTo / 60, s.nightTo % 60), n["to"] = t;
   return serializeJson(doc, buf, len);
 }
 
@@ -57,6 +74,9 @@ bool settingsFromJson(const char* json, Settings& out) {
     used += strlen(w);
   }
   s.invert = doc["invert"] | false;
+  s.night = doc["night"]["on"] | false;
+  s.nightFrom = parseHhmm(doc["night"]["from"] | "", 22 * 60);
+  s.nightTo = parseHhmm(doc["night"]["to"] | "", 6 * 60);
   out = s;
   return true;
 }

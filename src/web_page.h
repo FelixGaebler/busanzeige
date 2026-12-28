@@ -35,6 +35,12 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 .update{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--muted);font-size:.9rem}
 .update button{font:inherit;font-weight:600;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
 .update button:disabled{opacity:.5;cursor:default}
+.toggle{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer}
+.toggle input{width:22px;height:22px;accent-color:var(--red)}
+.times{display:flex;gap:12px;margin-top:12px}
+.times label{flex:1;display:grid;gap:4px;color:var(--muted);font-size:.9rem}
+.times input{font:inherit;color:var(--ink);padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.times input:disabled{opacity:.5}
 .empty{color:var(--muted);background:var(--card);border-radius:12px;padding:16px}
 @media (prefers-reduced-motion:no-preference){.chip{transition:background .12s,border-color .12s}}
 </style></head>
@@ -54,6 +60,10 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 <h2>Ziele kürzen</h2>
 <input type="text" id="hide" placeholder="z. B. Bochum, Chemnitz" autocomplete="off" aria-label="Wörter, die aus den Zielen entfernt werden">
 <p class="note">Diese Wörter werden aus den Zielen auf der Anzeige entfernt, mehrere mit Komma trennen. Aus „Bochum Blankensteiner Str.“ wird so „Blankensteiner Str.“.</p>
+<h2>Nachtmodus</h2>
+<label class="toggle"><input type="checkbox" id="night"> Nachts dunkler</label>
+<div class="times"><label>Von<input type="time" id="nFrom" value="22:00"></label><label>Bis<input type="time" id="nTo" value="06:00"></label></div>
+<p class="note">In diesem Zeitraum leuchtet die Anzeige auf der geringsten Stufe. Antippen zeigt sie kurz in normaler Helligkeit.</p>
 <button class="save" id="save">Speichern</button>
 <div class="status" id="status" role="status"></div>
 <div class="update"><span id="upd" role="status"></span><button id="updBtn">Nach Updates suchen</button></div>
@@ -112,9 +122,11 @@ async function search(){
   }catch(e){$('searchNote').textContent='Suche nicht möglich: Der Anbieter antwortet gerade nicht.'}
 }
 
+const nightUi=()=>{$('nFrom').disabled=$('nTo').disabled=!$('night').checked};
+$('night').onchange=nightUi;
 $('save').onclick=async()=>{
   $('save').disabled=true;setStatus('');
-  try{const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider,stops,hide:$('hide').value.split(',').map(w=>w.trim()).filter(Boolean),invert})});
+  try{const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider,stops,hide:$('hide').value.split(',').map(w=>w.trim()).filter(Boolean),invert,night:{on:$('night').checked,from:$('nFrom').value,to:$('nTo').value}})});
     if(!r.ok)throw 0;setStatus('Gespeichert. Die Anzeige aktualisiert sich gleich.')}
   catch(e){setStatus('Speichern fehlgeschlagen. Ist die Busanzeige noch im WLAN?',true)}
   $('save').disabled=false;
@@ -150,7 +162,9 @@ $('provider').addEventListener('change',e=>{
 
 (async()=>{
   try{const r=await fetch('/api/providers');(await r.json()).forEach(p=>$('provider').append(el('option',{value:p.id,textContent:p.name})))}catch(e){}
-  try{const r=await fetch('/api/settings');const c=await r.json();stops=c.stops||[];provider=c.provider||'';$('hide').value=(c.hide||[]).join(', ');invert=!!c.invert}catch(e){}
+  try{const r=await fetch('/api/settings');const c=await r.json();stops=c.stops||[];provider=c.provider||'';$('hide').value=(c.hide||[]).join(', ');invert=!!c.invert;
+    if(c.night){$('night').checked=c.night.on;$('nFrom').value=c.night.from;$('nTo').value=c.night.to}}catch(e){}
+  nightUi();
   if(provider)$('provider').value=provider;else provider=$('provider').value;
   render();stops.forEach(loadLines);updStatus()})();
 </script>

@@ -148,6 +148,34 @@ void test_invert() {
   TEST_ASSERT_TRUE(settingsFromJson(R"({"stops":[]})", r));  // old saved settings
   TEST_ASSERT_FALSE(r.invert);
 }
+void test_night() {
+  Settings r{};
+  TEST_ASSERT_TRUE(settingsFromJson(R"({"stops":[]})", r));  // old saved settings: off, 22:00-06:00
+  TEST_ASSERT_FALSE(r.night);
+  TEST_ASSERT_EQUAL(22 * 60, r.nightFrom);
+  TEST_ASSERT_EQUAL(6 * 60, r.nightTo);
+  TEST_ASSERT_TRUE(settingsFromJson(R"({"stops":[],"night":{"on":true,"from":"23:15","to":"6:30"}})", r));
+  TEST_ASSERT_TRUE(r.night);
+  TEST_ASSERT_EQUAL(23 * 60 + 15, r.nightFrom);
+  TEST_ASSERT_EQUAL(6 * 60 + 30, r.nightTo);
+  char buf[512];
+  settingsToJson(r, buf, sizeof buf);
+  TEST_ASSERT_NOT_NULL(strstr(buf, "\"night\":{\"on\":true,\"from\":\"23:15\",\"to\":\"06:30\"}"));
+  TEST_ASSERT_TRUE(settingsFromJson(R"({"stops":[],"night":{"on":true,"from":"24:00","to":"7:60x"}})", r));
+  TEST_ASSERT_EQUAL(22 * 60, r.nightFrom);  // invalid times fall back
+  TEST_ASSERT_EQUAL(6 * 60, r.nightTo);
+}
+void test_inNight() {
+  TEST_ASSERT_TRUE(inNight(22 * 60, 6 * 60, 23 * 60));  // across midnight
+  TEST_ASSERT_TRUE(inNight(22 * 60, 6 * 60, 0));
+  TEST_ASSERT_TRUE(inNight(22 * 60, 6 * 60, 22 * 60));
+  TEST_ASSERT_FALSE(inNight(22 * 60, 6 * 60, 6 * 60));
+  TEST_ASSERT_FALSE(inNight(22 * 60, 6 * 60, 12 * 60));
+  TEST_ASSERT_TRUE(inNight(13 * 60, 15 * 60, 14 * 60));  // same day
+  TEST_ASSERT_FALSE(inNight(13 * 60, 15 * 60, 15 * 60));
+  TEST_ASSERT_FALSE(inNight(13 * 60, 15 * 60, 12 * 60));
+  TEST_ASSERT_FALSE(inNight(8 * 60, 8 * 60, 8 * 60));  // empty window
+}
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_provider_roundtrip);
@@ -166,5 +194,7 @@ int main() {
   RUN_TEST(test_utf8Truncate);
   RUN_TEST(test_hide);
   RUN_TEST(test_invert);
+  RUN_TEST(test_night);
+  RUN_TEST(test_inNight);
   return UNITY_END();
 }
