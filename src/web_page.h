@@ -65,7 +65,7 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 <p class="note">Diese Wörter werden aus den Zielen auf der Anzeige entfernt, mehrere mit Komma trennen. Aus „Bochum Blankensteiner Str.“ wird so „Blankensteiner Str.“.</p>
 <h2>Animationen</h2>
 <label class="toggle"><input type="checkbox" id="animate"> Fahrzeuge holen Abfahrten ab</label>
-<p class="note">Ist eine Abfahrt vorbei, fährt das passende Fahrzeug durchs Bild und nimmt sie mit, die anderen rücken nach. Aus: Alles springt ohne Bewegung um.</p>
+<p class="note">Ist eine Abfahrt vorbei, fährt das passende Fahrzeug durchs Bild und nimmt sie mit, die anderen rücken nach. Vom 23. Dezember bis 11. Januar schneit es, und es gibt noch mehr zu entdecken. Aus: Alles springt ohne Bewegung um.</p>
 <h2>Nachtmodus</h2>
 <label class="toggle"><input type="checkbox" id="night"> Nachts dunkler</label>
 <div class="times"><label>Von<input type="time" id="nFrom" value="22:00"></label><label>Bis<input type="time" id="nTo" value="06:00"></label></div>

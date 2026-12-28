@@ -98,14 +98,40 @@ static void paintRow(const Departure& d, long nowMin, int xDest, int y) {
   textAt(row, xDest, base, F_REG, C_TEXT, dest);
 }
 
+// Flakes only from..to: above a letter they look like accents
+static void paintSnow(int step, int from, int to) {
+  static const uint8_t FLAKES[][3] = {{14, 5, 2}, {47, 24, 1}, {71, 9, 1}, {98, 3, 2}, {123, 27, 2}, {149, 7, 1}, {166, 19, 2}, {188, 4, 1},
+                                      {203, 25, 1}, {219, 11, 2}, {236, 28, 1}, {250, 6, 2}};  // x, y, size
+  for (const auto& f : FLAKES) {
+    const int r = f[2], x = f[0] * 320 / 256, y = 2 + (f[1] - 2 + step * r / 2) % 28;  // the large ones fall faster
+    if (x - r < from || x + r > to) continue;
+    row.fillRect(x - r, y, 2 * r + 1, 1, C_WHITE);
+    row.fillRect(x, y - r, 1, 2 * r + 1, C_WHITE);
+    if (r > 1) row.fillRect(x - 1, y - 1, 3, 3, C_WHITE);
+  }
+  static const uint8_t ROUND[] = {4, 2, 1, 1};
+  for (int i = 0; i <= 20; i++)  // heaps on the lower edge, they overlap
+    for (int c = 0; c < 24; c++) {
+      const int in = min(c, 23 - c), y = 28 + i * 7 % 4 + (in < 4 ? ROUND[in] : 0);
+      row.drawFastVLine(i * 16 - 4 + c, y, HEAD_H - y, C_WHITE);
+    }
+}
+
 static void paintTitle(const Board& b) {
   row.fillSprite(C_RED);
-  textAt(row, 10, 26, F_TITLE, C_WHITE, "Abfahrten");
+  textAt(row, 10, 26, F_TITLE, C_WHITE, b.title);
+  u8f.setFont(F_TITLE);
+  const int titleEnd = 10 + u8f.getUTF8Width(b.title);
   textAt(row, 310, 25, F_BOLD, C_WHITE, b.clock, true);
-  if (b.status != BoardStatus::OFFLINE && b.status != BoardStatus::STALE) return;
   u8f.setFont(F_BOLD);
-  int w = u8f.getUTF8Width(b.clock);
-  textAt(row, 310 - w - 8, 24, F_SMALL, C_WHITE, b.status == BoardStatus::OFFLINE ? "offline" : "veraltet", true);
+  int left = 310 - u8f.getUTF8Width(b.clock);
+  if (b.status == BoardStatus::OFFLINE || b.status == BoardStatus::STALE) {
+    const char* text = b.status == BoardStatus::OFFLINE ? "offline" : "veraltet";
+    textAt(row, left - 8, 24, F_SMALL, C_WHITE, text, true);
+    u8f.setFont(F_SMALL);
+    left -= 8 + u8f.getUTF8Width(text);
+  }
+  if (b.snow >= 0) paintSnow(b.snow, titleEnd + 5, left - 5);
 }
 
 static void paintHeadings(int xDest) {
@@ -115,7 +141,7 @@ static void paintHeadings(int xDest) {
   textAt(row, X_MIN_R, 16, F_SMALL, C_GREY, "Min", true);
 }
 
-static void drawStrip(int i, const Board& b, const int* rowY, int xDest) {
+static void paintStrip(int i, const Board& b, const int* rowY, int xDest) {
   const int top = stripTop(i), h = stripTop(i + 1) - top;
   if (i == 0) {
     paintTitle(b);
@@ -133,7 +159,12 @@ static void drawStrip(int i, const Board& b, const int* rowY, int xDest) {
       textAt(row, 160 - u8f.getUTF8Width(msg) / 2, 24, F_REG, C_GREY, msg);
     }
   }
-  row.pushSprite(0, top, 0, 0, 320, h);
+}
+
+static void sendStrip(int i) { row.pushSprite(0, stripTop(i), 0, 0, 320, stripTop(i + 1) - stripTop(i)); }
+static void drawStrip(int i, const Board& b, const int* rowY, int xDest) {
+  paintStrip(i, b, rowY, xDest);
+  sendStrip(i);
 }
 
 int destX(const Board& b) {
@@ -204,6 +235,41 @@ void drawCarScene(const Board& b, int at, uint32_t ms, uint32_t seed, Guest gues
       if (const Ink k = manInk(manRow(s.manFrame, line, guest)[c], guest)) dots(s.manX + c * CAR_SCALE, CAR_H - 1 - MAN_H + line, 1, colors[k]);
   row.pushSprite(0, ROW_Y + at * ROW_H);
   u8f.begin(tft);
+}
+
+// --- over the board ---
+static int paintTop = 0;  // where the strip lies that is being painted
+uint8_t stripsOf(int top, int bottom) {
+  uint8_t out = 0;
+  for (int i = 0; i < STRIPS; i++)
+    if (top < stripTop(i + 1) && bottom > stripTop(i)) out |= 1 << i;
+  return out;
+}
+
+void drawOver(const Board* b, uint8_t strips, void (*paint)()) {
+  const int x = b ? destX(*b) : 0;
+  for (int i = 0; i < STRIPS; i++) {
+    if (!(strips >> i & 1)) continue;
+    if (b) paintStrip(i, *b, nullptr, x);
+    paintTop = stripTop(i);
+    paint();
+    sendStrip(i);
+  }
+  u8f.begin(tft);
+}
+
+void paintBox(int x, int y, int w, int h, uint32_t c, int alpha) {
+  y -= paintTop;
+  if (alpha <= 0 || y >= ROW_H || y + h <= 0) return;
+  if (alpha >= 256) return row.fillRect(x, y, w, h, color(c));
+  for (int py = max(y, 0); py < min(y + h, ROW_H); py++)
+    for (int px = max(x, 0); px < min(x + w, 320); px++) row.drawPixel(px, py, mix(color(c), row.readPixel(px, py), alpha));
+}
+
+void paintText(int cx, int y, const char* text, uint32_t c) {
+  if (y - paintTop < -6 || y - paintTop > ROW_H + 20) return;
+  u8f.setFont(F_TITLE);
+  textAt(row, cx - u8f.getUTF8Width(text) / 2, y - paintTop, F_TITLE, color(c), text);
 }
 
 constexpr int BTN_X = 80, BTN_Y = 196, BTN_W = 160, BTN_H = 38;

@@ -5,6 +5,7 @@
 #include "display.h"
 #include "ota.h"
 #include "provider.h"
+#include "seasons.h"
 #include "stage.h"
 #include "store.h"
 #include "touch.h"
@@ -118,6 +119,10 @@ static void showBoard() {
                 : !everFetched                ? BoardStatus::NO_DATA
                 : !lastFetchOk                ? BoardStatus::STALE
                                               : BoardStatus::OK;
+  time_t t = time(nullptr);
+  struct tm tm;
+  localtime_r(&t, &tm);
+  if (settings.animate && isSnowy(tm)) next.snow = 0;
   stageShow(next, all, allCount, settings.animate);
   drawnMinute = next.now;
 }
@@ -163,6 +168,16 @@ void setup() {
   else state = State::WIFI_SETUP, wifiSetupStart(false);
 }
 
+// Somebody taps the clock four times: that is no accident.
+static bool secretSign(int x, int y) {
+  static uint32_t last = 0;
+  static int taps = 0;
+  if (x < 240 || y >= 35) return taps = 0, false;
+  taps = millis() - last < 1500 ? taps + 1 : 1;
+  last = millis();
+  return taps == 4 && !(taps = 0);
+}
+
 void loop() {
   int x, y;
   // a web request takes up to a quarter of a second, and a moving vehicle would stand still for that long
@@ -202,16 +217,21 @@ void loop() {
   // a version that runs 90 s without crashing is usable, even if the provider is down
   if (millis() > 90000) otaMarkHealthy();
   if (otaLoop(clockReady()) && state == State::BOARD) stageStop(), showBoard();  // repaint over a failed update screen
-  if (state == State::BOARD) {
+  const bool tapped = touchGet(x, y);
+  if (tapped && secretSign(x, y)) {
+    state = State::BOARD;
+    showBoard();
+    stageSurprise();
+  } else if (state == State::BOARD) {
     if (stageLoop() || (clockReady() && nowMinutes(nullptr) != drawnMinute)) showBoard();
-    if (touchGet(x, y)) {
+    if (tapped) {
       stageStop();
       drawInfo(WiFi.localIP().toString().c_str(), WiFi.SSID().c_str(), brightness);
       infoStart = millis();
       state = State::INFO;
     }
   } else if (state == State::INFO) {
-    InfoHit hit = touchGet(x, y) ? infoHit(x, y) : InfoHit::NONE;
+    InfoHit hit = tapped ? infoHit(x, y) : InfoHit::NONE;
     if (hit == InfoHit::WIFI) {
       state = State::WIFI_SETUP;
       wifiSetupStart(true);

@@ -10,11 +10,13 @@ enum class BoardStatus { OK, OFFLINE, STALE, NO_DATA };
 constexpr int SHOWN = 5;
 
 struct Board {  // everything the screen shows
+  const char* title = "Abfahrten";
   Departure rows[SHOWN];
   int n = 0;
   long now = 0;
   char clock[6] = "";
   BoardStatus status = BoardStatus::OK;
+  int snow = -1;  // in the title bar: how far the flakes have fallen, -1 = none
 };
 
 extern TFT_eSPI tft;
@@ -34,6 +36,11 @@ void drawTitle(const Board& b);
 int destX(const Board& b);  // left edge of the destinations: moves right when a visible line name needs more room
 void drawRows(const Board& b, const int* rowY, int x);  // only the rows, on their way: rowY = where each is, 0 = the top of the first
 void drawCarScene(const Board& b, int at, uint32_t ms, uint32_t seed, Guest guest);  // the vehicle stops in that row; seed = who is on board
+// Paints something over the board (or over nothing: nullptr), see src/show.cpp. Only where strips has a bit set: 0 = the title bar.
+void drawOver(const Board* b, uint8_t strips, void (*paint)());
+uint8_t stripsOf(int top, int bottom);
+void paintBox(int x, int y, int w, int h, uint32_t color, int alpha = 256);  // these only in paint()
+void paintText(int cx, int y, const char* text, uint32_t color);
 constexpr int BRIGHT_LEVELS = 5;
 void setBacklight(int level);  // 1..BRIGHT_LEVELS
 void drawInfo(const char* ip, const char* ssid, int level);
