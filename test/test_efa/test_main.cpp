@@ -113,6 +113,13 @@ void test_direction() {
   TEST_ASSERT_EQUAL(1, parseEfaDepartures(d, "SB54>R", 60, out, 2));
   TEST_ASSERT_EQUAL_STRING("Eitorf", out[0].dest);
 }
+void test_vehicle() {  // what comes, and whose it is, gets through the filter
+  loadDeps(R"({"stopEvents":[{"departureTimePlanned":"2026-12-03T14:00:00Z","transportation":
+    {"number":"S2","product":{"class":4,"name":"Straßenbahn"},"operator":{"code":"VBK","name":"Verkehrsbetriebe Karlsruhe GmbH"},"destination":{"name":"X"}}}]})");
+  JsonVariant line = doc["stopEvents"][0]["transportation"];
+  TEST_ASSERT_TRUE(Kind::TRAM == efaKind(line["product"]["class"] | -1));
+  TEST_ASSERT_NOT_EQUAL(0, operatorOf(line["operator"]["code"] | ""));
+}
 void test_lines() {  // adds to the departures' lines; "S1" is the "S 1" already there
   JsonDocument d;
   deserializeJson(d, R"({"lines":[{"number":"N11"},{"number":"S1","id":"ddb:920S1:C:R:j26","destination":{"name":"Dortmund"}},{"number":"S1","id":"ddb:920S1: :H:j26","destination":{"name":"Solingen"}},{"number":"2"},{"number":"2"},{"number":""},{}]})");
@@ -151,6 +158,7 @@ int main() {
   RUN_TEST(test_missing_number);
   RUN_TEST(test_empty);
   RUN_TEST(test_direction);
+  RUN_TEST(test_vehicle);
   RUN_TEST(test_lines);
   RUN_TEST(test_stops);
   return UNITY_END();

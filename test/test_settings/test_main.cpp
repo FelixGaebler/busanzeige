@@ -70,6 +70,7 @@ void test_fullSettingsFit() {  // everything ticked at 4 stops survives saving a
     memset(st.name, 'n', sizeof st.name - 1);
     for (size_t i = 0; i < sizeof st.lines - 1; i++) st.lines[i] = i % 2 ? ',' : '1';
   }
+  for (Stop& st : s.stops) st.walk = MAX_WALK;
   memset(s.hide, 'h', sizeof s.hide - 1);
   TEST_ASSERT_TRUE(settingsToJson(s, buf, sizeof buf) < size_t(SETTINGS_JSON_LEN) - 1);
   Settings r{};
@@ -80,6 +81,25 @@ void test_direction() {  // also on the longest possible line name
   Settings r{};
   TEST_ASSERT_TRUE(settingsFromJson(R"({"stops":[{"lid":"x","lines":["81","SEV RB73 12>H"]}]})", r));
   TEST_ASSERT_EQUAL_STRING("81,SEV RB73 12>H", r.stops[0].lines);
+}
+void test_walk() {
+  Settings r{};
+  TEST_ASSERT_TRUE(settingsFromJson(R"({"stops":[{"lid":"a","walk":7},{"lid":"b"},{"lid":"c","walk":-3},{"lid":"d","walk":500}]})", r));
+  TEST_ASSERT_EQUAL(7, r.stops[0].walk);
+  TEST_ASSERT_EQUAL(0, r.stops[1].walk);  // old saved settings
+  TEST_ASSERT_EQUAL(0, r.stops[2].walk);
+  TEST_ASSERT_EQUAL(MAX_WALK, r.stops[3].walk);
+  settingsToJson(r, buf, sizeof buf);
+  TEST_ASSERT_NOT_NULL(strstr(buf, "\"walk\":7"));
+}
+void test_animate() {
+  Settings r{};
+  TEST_ASSERT_TRUE(settingsFromJson(R"({"stops":[]})", r));  // old saved settings
+  TEST_ASSERT_TRUE(r.animate);
+  TEST_ASSERT_TRUE(settingsFromJson(R"({"stops":[],"animate":false})", r));
+  TEST_ASSERT_FALSE(r.animate);
+  settingsToJson(r, buf, sizeof buf);
+  TEST_ASSERT_NOT_NULL(strstr(buf, "\"animate\":false"));
 }
 void test_brokenJson() {
   Settings r{};
@@ -189,6 +209,8 @@ int main() {
   RUN_TEST(test_tooManyLines);
   RUN_TEST(test_fullSettingsFit);
   RUN_TEST(test_direction);
+  RUN_TEST(test_walk);
+  RUN_TEST(test_animate);
   RUN_TEST(test_brokenJson);
   RUN_TEST(test_missingLid);
   RUN_TEST(test_utf8Truncate);

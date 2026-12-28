@@ -18,6 +18,7 @@ class TFT_eSPI {
     for (int j = max(y, 0); j < min(y + rh, h); j++)
       for (int i = max(x, 0); i < min(x + rw, w); i++) px[j * w + i] = c;
   }
+  void drawPixel(int x, int y, uint16_t c) { fillRect(x, y, 1, 1, c); }
   void fillScreen(uint16_t c) { fillRect(0, 0, w, h, c); }
   void drawFastHLine(int x, int y, int len, uint16_t c) { fillRect(x, y, len, 1, c); }
   void drawFastVLine(int x, int y, int len, uint16_t c) { fillRect(x, y, 1, len, c); }
@@ -51,10 +52,13 @@ class TFT_eSprite : public TFT_eSPI {
  public:
   explicit TFT_eSprite(TFT_eSPI* t) : out(t) {}
   void setColorDepth(int) {}
+  uint16_t readPixel(int x, int y) { return px[y * w + x]; }
   void createSprite(int sw, int sh) { w = sw, h = sh, px.assign(sw * sh, 0); }
   void fillSprite(uint16_t c) { fillScreen(c); }
-  void pushSprite(int x, int y) {
-    for (int j = 0; j < h; j++)
-      for (int i = 0; i < w; i++) out->fillRect(x + i, y + j, 1, 1, px[j * w + i]);
+  void pushSprite(int x, int y) { pushSprite(x, y, 0, 0, w, h); }
+  bool pushSprite(int x, int y, int sx, int sy, int sw, int sh) {
+    for (int j = 0; j < sh; j++)
+      for (int i = 0; i < sw; i++) out->fillRect(x + i, y + j, 1, 1, px[(sy + j) * w + sx + i]);
+    return true;
   }
 };

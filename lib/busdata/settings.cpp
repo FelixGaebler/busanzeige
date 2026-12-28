@@ -28,12 +28,14 @@ size_t settingsToJson(const Settings& s, char* buf, size_t len) {
     char tmp[sizeof s.stops[i].lines];
     copyStr(tmp, s.stops[i].lines, sizeof tmp);
     for (char* t = strtok(tmp, ","); t; t = strtok(nullptr, ",")) lines.add(t);
+    o["walk"] = s.stops[i].walk;
   }
   JsonArray hide = doc["hide"].to<JsonArray>();
   char tmp[64];
   copyStr(tmp, s.hide, sizeof tmp);
   for (char* t = strtok(tmp, ","); t; t = strtok(nullptr, ",")) hide.add(t);
   doc["invert"] = s.invert;
+  doc["animate"] = s.animate;
   JsonObject n = doc["night"].to<JsonObject>();
   n["on"] = s.night;
   char t[6];
@@ -54,6 +56,8 @@ bool settingsFromJson(const char* json, Settings& out) {
     Stop& st = s.stops[s.count++];
     copyStr(st.lid, lid, sizeof st.lid);
     copyStr(st.name, o["name"] | "", sizeof st.name);
+    const int walk = o["walk"] | 0;
+    st.walk = walk < 0 ? 0 : walk > MAX_WALK ? MAX_WALK : walk;
     size_t used = 0;
     for (const char* l : o["lines"].as<JsonArray>()) {
       if (!l || !*l || strchr(l, ',') || strlen(l) >= size_t(LINE_LEN) + 2) continue;  // could never match a line
@@ -74,6 +78,7 @@ bool settingsFromJson(const char* json, Settings& out) {
     used += strlen(w);
   }
   s.invert = doc["invert"] | false;
+  s.animate = doc["animate"] | true;
   s.night = doc["night"]["on"] | false;
   s.nightFrom = parseHhmm(doc["night"]["from"] | "", 22 * 60);
   s.nightTo = parseHhmm(doc["night"]["to"] | "", 6 * 60);

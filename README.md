@@ -56,6 +56,14 @@ Die komplette Firmware liegt hier. Sie läuft auf dem ESP32-2432S028R mit 2,8"-T
 
 </td>
 </tr>
+<tr>
+<td valign="top" colspan="3">
+
+### 🚋 Mit Fahrzeugen
+Ist eine Abfahrt vorbei, fährt das passende Fahrzeug durchs Bild und nimmt sie mit, die anderen rücken nach. 56 Bahnen, Busse und Fähren in den Farben der echten. Abschaltbar.
+
+</td>
+</tr>
 </table>
 
 ## 🗺️ Unterstützte Verkehrsverbünde
@@ -81,6 +89,8 @@ Die komplette Firmware liegt hier. Sie läuft auf dem ESP32-2432S028R mit 2,8"-T
 4. **Haltestelle einstellen:** Verkehrsanbieter wählen, Haltestelle suchen, Linien antippen, speichern.
 
 Über die Info-Ansicht (Bildschirm antippen) geht es zurück zur WLAN-Einrichtung. Dort lässt sich auch die Helligkeit einstellen.
+
+**Fußweg:** Je Haltestelle lässt sich eintragen, wie viele Minuten es zu Fuß dorthin sind. Abfahrten, die nicht mehr zu schaffen sind, verschwinden dann von selbst.
 
 ## 👀 Was die Anzeige bedeutet
 
