@@ -28,18 +28,26 @@ static void loadFixture(const char* path = "test/fixtures/stationboard_dreiecksp
 void setUp() {}
 void tearDown() {}
 
-void test_localMinutes_epoch() { TEST_ASSERT_EQUAL(0, localMinutes(1970, 1, 1, 0, 0)); }
-void test_localMinutes_leap() {
-  TEST_ASSERT_EQUAL(localMinutes(2024, 2, 28, 0, 0) + 2 * 1440, localMinutes(2024, 3, 1, 0, 0));
+void test_minutesOf_epoch() { TEST_ASSERT_EQUAL(0, minutesOf(1970, 1, 1, 0, 0)); }
+void test_minutesOf_leap() {
+  TEST_ASSERT_EQUAL(minutesOf(2024, 2, 28, 0, 0) + 2 * 1440, minutesOf(2024, 3, 1, 0, 0));
 }
 void test_hafas_plain() {
-  TEST_ASSERT_EQUAL(localMinutes(2026, 11, 24, 19, 56), hafasMinutes("20261124", "195600"));
+  TEST_ASSERT_EQUAL(minutesOf(2026, 11, 24, 18, 56), hafasMinutes("20261124", "195600"));
 }
 void test_hafas_dayPrefix() {
-  TEST_ASSERT_EQUAL(localMinutes(2026, 11, 25, 0, 15), hafasMinutes("20261124", "01001500"));
+  TEST_ASSERT_EQUAL(minutesOf(2026, 11, 24, 23, 15), hafasMinutes("20261124", "01001500"));
 }
 void test_hafas_monthRollover() {
-  TEST_ASSERT_EQUAL(localMinutes(2026, 12, 1, 0, 5), hafasMinutes("20261130", "01000500"));
+  TEST_ASSERT_EQUAL(minutesOf(2026, 11, 30, 23, 5), hafasMinutes("20261130", "01000500"));
+}
+void test_hafas_clockChange() {  // the time between two trips is right in the nights the clocks change
+  TEST_ASSERT_EQUAL(minutesOf(2026, 7, 1, 10, 0), hafasMinutes("20260701", "120000"));
+  TEST_ASSERT_EQUAL(minutesOf(2026, 3, 29, 0, 59), hafasMinutes("20260329", "015900"));
+  TEST_ASSERT_EQUAL(minutesOf(2026, 3, 29, 1, 5), hafasMinutes("20260329", "030500"));
+  TEST_ASSERT_EQUAL(minutesOf(2026, 3, 29, 1, 5), hafasMinutes("20260328", "01030500"));
+  TEST_ASSERT_EQUAL(minutesOf(2026, 10, 24, 23, 59), hafasMinutes("20261025", "015900"));
+  TEST_ASSERT_EQUAL(minutesOf(2026, 10, 25, 2, 5), hafasMinutes("20261025", "030500"));
 }
 void test_lineAllowed_empty() { TEST_ASSERT_TRUE(lineAllowed("81", 0, "")); }
 void test_lineAllowed_exactToken() {
@@ -237,11 +245,12 @@ int main() {
   UNITY_BEGIN();
   RUN_TEST(test_parse_longLineName);
   RUN_TEST(test_merge_keepsPerStop);
-  RUN_TEST(test_localMinutes_epoch);
-  RUN_TEST(test_localMinutes_leap);
+  RUN_TEST(test_minutesOf_epoch);
+  RUN_TEST(test_minutesOf_leap);
   RUN_TEST(test_hafas_plain);
   RUN_TEST(test_hafas_dayPrefix);
   RUN_TEST(test_hafas_monthRollover);
+  RUN_TEST(test_hafas_clockChange);
   RUN_TEST(test_lineAllowed_empty);
   RUN_TEST(test_lineAllowed_exactToken);
   RUN_TEST(test_lineAllowed_direction);

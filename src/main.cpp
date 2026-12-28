@@ -49,10 +49,12 @@ static bool clockReady() { return time(nullptr) > 1735689600; }  // >= 2025
 
 static long nowMinutes(char* hhmm) {
   time_t t = time(nullptr);
-  struct tm tm;
-  localtime_r(&t, &tm);
-  if (hhmm) snprintf(hhmm, 6, "%02d:%02d", tm.tm_hour, tm.tm_min);
-  return localMinutes(tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min);
+  if (hhmm) {
+    struct tm tm;
+    localtime_r(&t, &tm);
+    snprintf(hhmm, 6, "%02d:%02d", tm.tm_hour, tm.tm_min);
+  }
+  return t / 60;
 }
 
 static void fetch() {

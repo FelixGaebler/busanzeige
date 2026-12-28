@@ -6,7 +6,7 @@ constexpr int LINE_LEN = 12;  // fits "SEV RB73", "FBU 4550"
 struct Departure {
   char line[LINE_LEN];  // "81"
   char dest[40];  // UTF-8
-  long planMin;   // minutes since 1970-01-01, local time
+  long planMin;   // minutes since 1970-01-01, UTC: right even when the clocks change in between
   long realMin;   // -1 = no realtime
   bool cancelled;
   char dir;       // 'H' = out, 'R' = back, 0 = unknown
@@ -17,8 +17,8 @@ struct LineInfo {  // a line on offer in the web page
   char to[2][64];  // destinations out / back, "Neureut / Hochstetten"; "" = none seen
 };
 
-long localMinutes(int year, int month, int day, int hour, int minute);
-long hafasMinutes(const char* yyyymmdd, const char* hafasTime);  // "HHMMSS" or "DDHHMMSS"
+long minutesOf(int year, int month, int day, int hour, int minute);  // since 1970-01-01, plain calendar math
+long hafasMinutes(const char* yyyymmdd, const char* hafasTime);  // German time "HHMMSS" or "DDHHMMSS" -> UTC
 // allowedCsv: "81,SB54>H" = 81 both ways, SB54 only out. "" = all (used for /api/lines; settings treat "" as none).
 // Ignores spaces; an unknown direction (0) always passes.
 bool lineAllowed(const char* line, char dir, const char* allowedCsv);

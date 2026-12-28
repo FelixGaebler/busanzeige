@@ -11,7 +11,7 @@ long isoUtcMinutes(const char* s) {
     for (int i = 0; i < len; i++) v = v * 10 + (s[at + i] - '0');
     return v;
   };
-  return localMinutes(n(0, 4), n(5, 2), n(8, 2), n(11, 2), n(14, 2));  // localMinutes is tz-free calendar math
+  return minutesOf(n(0, 4), n(5, 2), n(8, 2), n(11, 2), n(14, 2));
 }
 
 void efaDepartureFilter(JsonDocument& f) {
@@ -46,7 +46,7 @@ static bool hasStatus(JsonVariant st, const char* want) {
   return false;
 }
 
-int parseEfaDepartures(JsonDocument& doc, const char* csv, long off, Departure* out, int max) {
+int parseEfaDepartures(JsonDocument& doc, const char* csv, Departure* out, int max) {
   JsonVariant events = doc["stopEvents"];
   if (!events.is<JsonArray>()) return -1;
   int n = 0;
@@ -62,8 +62,8 @@ int parseEfaDepartures(JsonDocument& doc, const char* csv, long off, Departure* 
     d.dir = efaDir(e["transportation"]["id"] | "");
     if (!lineAllowed(d.line, d.dir, csv)) continue;
     copyStr(d.dest, e["transportation"]["destination"]["name"] | "", sizeof d.dest);
-    d.planMin = plan + off;
-    d.realMin = real >= 0 ? real + off : -1;
+    d.planMin = plan;
+    d.realMin = real;
     d.cancelled = (e["isCancelled"] | false) || hasStatus(e["realtimeStatus"], "TRIP_CANCELLED");
     n++;
   }

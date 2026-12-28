@@ -17,7 +17,7 @@ void copyStr(char* dst, const char* src, size_t size) {
 }
 
 // days-from-civil (Howard Hinnant)
-long localMinutes(int y, int m, int d, int hour, int minute) {
+long minutesOf(int y, int m, int d, int hour, int minute) {
   y -= m <= 2;
   const long era = (y >= 0 ? y : y - 399) / 400;
   const long yoe = y - era * 400;
@@ -33,14 +33,21 @@ static int num(const char* s, int len) {
   return v;
 }
 
+static long clockChange(int year, int month) {  // last Sunday, 01:00 UTC
+  const long d = minutesOf(year, month, 31, 0, 0) / 1440;
+  return (d - (d + 4) % 7) * 1440 + 60;  // 1970-01-01 was a Thursday
+}
+
 long hafasMinutes(const char* date, const char* t) {
   int dayOff = 0;
   if (strlen(t) == 8) {
     dayOff = num(t, 2);
     t += 2;
   }
-  return localMinutes(num(date, 4), num(date + 4, 2), num(date + 6, 2), num(t, 2), num(t + 2, 2)) +
-         dayOff * 1440L;
+  const int year = num(date, 4);
+  const long utc = minutesOf(year, num(date + 4, 2), num(date + 6, 2), num(t, 2), num(t + 2, 2)) + dayOff * 1440L - 60;
+  const bool summer = utc >= clockChange(year, 3) && utc < clockChange(year, 10);  // the doubled hour counts as winter
+  return summer ? utc - 60 : utc;
 }
 
 // EFA calls the same line "S1" in its line list and "S 1" on departures, so spaces don't count

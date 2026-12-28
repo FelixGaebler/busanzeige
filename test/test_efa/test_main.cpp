@@ -26,21 +26,21 @@ void setUp() {}
 void tearDown() {}
 
 void test_iso() {
-  TEST_ASSERT_EQUAL(localMinutes(2026, 12, 3, 14, 36), isoUtcMinutes("2026-12-03T14:36:00Z"));
+  TEST_ASSERT_EQUAL(minutesOf(2026, 12, 3, 14, 36), isoUtcMinutes("2026-12-03T14:36:00Z"));
   TEST_ASSERT_EQUAL(-1, isoUtcMinutes("kaputt"));
   TEST_ASSERT_EQUAL(-1, isoUtcMinutes(nullptr));
 }
 void test_fixture() {
   loadDeps(readFile("test/fixtures/efa_dm_chemnitz_zentralhaltestelle.json"));
   Departure out[40];
-  int n = parseEfaDepartures(doc, "", 60, out, 40);
+  int n = parseEfaDepartures(doc, "", out, 40);
   TEST_ASSERT_TRUE(n > 0);
   bool found = false;
   for (int i = 0; i < n; i++)
     if (!strcmp(out[i].line, "31") && !strcmp(out[i].dest, "Chemnitz, Yorckgebiet")) {
       found = true;
-      TEST_ASSERT_EQUAL(localMinutes(2026, 12, 3, 15, 36), out[i].planMin);
-      TEST_ASSERT_EQUAL(localMinutes(2026, 12, 3, 15, 47), out[i].realMin);
+      TEST_ASSERT_EQUAL(minutesOf(2026, 12, 3, 14, 36), out[i].planMin);
+      TEST_ASSERT_EQUAL(minutesOf(2026, 12, 3, 14, 47), out[i].realMin);
       TEST_ASSERT_EQUAL(11, delayMin(out[i]));
       TEST_ASSERT_FALSE(out[i].cancelled);
     }
@@ -49,33 +49,33 @@ void test_fixture() {
 void test_vrr_bochum() {
   loadDeps(readFile("test/fixtures/efa_dm_bochum_hiltroper_busch.json"));
   Departure out[10];
-  int n = parseEfaDepartures(doc, "353", 60, out, 10);
+  int n = parseEfaDepartures(doc, "353", out, 10);
   TEST_ASSERT_EQUAL(6, n);
   TEST_ASSERT_EQUAL_STRING("Bochum Kirchharpener Str.", out[5].dest);
-  TEST_ASSERT_EQUAL(localMinutes(2026, 12, 4, 16, 5), out[5].planMin);
+  TEST_ASSERT_EQUAL(minutesOf(2026, 12, 4, 15, 5), out[5].planMin);
   TEST_ASSERT_EQUAL(7, delayMin(out[5]));
-  TEST_ASSERT_EQUAL(1, parseEfaDepartures(doc, "NE2", 60, out, 10));
+  TEST_ASSERT_EQUAL(1, parseEfaDepartures(doc, "NE2", out, 10));
   TEST_ASSERT_EQUAL_STRING("Bochum Hbf über Hiltrop u. Harpen", out[0].dest);
 }
 void test_implausible_dropped() {
   loadDeps(readFile("test/fixtures/efa_dm_chemnitz_zentralhaltestelle.json"));
   Departure out[40];
-  int n = parseEfaDepartures(doc, "", 60, out, 40);
+  int n = parseEfaDepartures(doc, "", out, 40);
   for (int i = 0; i < n; i++) TEST_ASSERT_FALSE(!strcmp(out[i].line, "5") && !strcmp(out[i].dest, "Chemnitz, Hutholz"));
 }
 void test_filter() {
   loadDeps(readFile("test/fixtures/efa_dm_chemnitz_zentralhaltestelle.json"));
   Departure out[40];
-  int n = parseEfaDepartures(doc, "21", 60, out, 40);
+  int n = parseEfaDepartures(doc, "21", out, 40);
   TEST_ASSERT_TRUE(n >= 2);
   for (int i = 0; i < n; i++) TEST_ASSERT_EQUAL_STRING("21", out[i].line);
 }
 void test_no_estimated() {
   loadDeps(R"({"stopEvents":[{"departureTimePlanned":"2026-12-03T14:00:00Z","transportation":{"number":"7","destination":{"name":"X"}}}]})");
   Departure out[2];
-  TEST_ASSERT_EQUAL(1, parseEfaDepartures(doc, "", 60, out, 2));
+  TEST_ASSERT_EQUAL(1, parseEfaDepartures(doc, "", out, 2));
   TEST_ASSERT_EQUAL(-1, out[0].realMin);
-  TEST_ASSERT_EQUAL(localMinutes(2026, 12, 3, 15, 0), out[0].planMin);
+  TEST_ASSERT_EQUAL(minutesOf(2026, 12, 3, 14, 0), out[0].planMin);
 }
 void test_cancelled() {
   loadDeps(R"({"stopEvents":[
@@ -83,7 +83,7 @@ void test_cancelled() {
     {"departureTimePlanned":"2026-12-03T14:05:00Z","realtimeStatus":["MONITORED","TRIP_CANCELLED"],"transportation":{"number":"7","destination":{"name":"Y"}}},
     {"departureTimePlanned":"2026-12-03T14:10:00Z","realtimeStatus":["MONITORED"],"transportation":{"number":"7","destination":{"name":"Z"}}}]})");
   Departure out[3];
-  TEST_ASSERT_EQUAL(3, parseEfaDepartures(doc, "", 60, out, 3));
+  TEST_ASSERT_EQUAL(3, parseEfaDepartures(doc, "", out, 3));
   TEST_ASSERT_TRUE(out[0].cancelled);
   TEST_ASSERT_TRUE(out[1].cancelled);
   TEST_ASSERT_FALSE(out[2].cancelled);
@@ -92,13 +92,13 @@ void test_missing_number() {
   loadDeps(R"({"stopEvents":[{"departureTimePlanned":"2026-12-03T14:00:00Z","transportation":{"destination":{"name":"X"}}},
     {"departureTimePlanned":"kaputt","transportation":{"number":"7"}}]})");
   Departure out[2];
-  TEST_ASSERT_EQUAL(0, parseEfaDepartures(doc, "", 60, out, 2));
+  TEST_ASSERT_EQUAL(0, parseEfaDepartures(doc, "", out, 2));
 }
 void test_schwebebahn() {  // no "number" at all, neither in the departures nor in the line list
   loadDeps(R"({"stopEvents":[{"departureTimePlanned":"2026-12-03T14:00:00Z","transportation":
     {"id":"wsw:77060: :H:j26","name":"Schwebebahn 60","disassembledName":"60","destination":{"name":"Wuppertal Oberbarmen Bf"}}}]})");
   Departure out[2];
-  TEST_ASSERT_EQUAL(1, parseEfaDepartures(doc, "60>H", 60, out, 2));
+  TEST_ASSERT_EQUAL(1, parseEfaDepartures(doc, "60>H", out, 2));
   TEST_ASSERT_EQUAL_STRING("60", out[0].line);
   JsonDocument f, d;
   efaLineFilter(f);
@@ -111,9 +111,9 @@ void test_schwebebahn() {  // no "number" at all, neither in the departures nor 
 void test_empty() {
   Departure out[2];
   loadDeps(R"({"stopEvents":[]})");
-  TEST_ASSERT_EQUAL(0, parseEfaDepartures(doc, "", 60, out, 2));
+  TEST_ASSERT_EQUAL(0, parseEfaDepartures(doc, "", out, 2));
   loadDeps("{}");
-  TEST_ASSERT_EQUAL(-1, parseEfaDepartures(doc, "", 60, out, 2));
+  TEST_ASSERT_EQUAL(-1, parseEfaDepartures(doc, "", out, 2));
 }
 void test_direction() {
   JsonDocument f, d;
@@ -123,8 +123,8 @@ void test_direction() {
     {"departureTimePlanned":"2026-12-17T11:05:00Z","transportation":{"id":"vrs:1: :R:696","number":"SB54","destination":{"name":"Eitorf"}}}]})",
                   DeserializationOption::Filter(f));
   Departure out[2];
-  TEST_ASSERT_EQUAL(2, parseEfaDepartures(d, "SB54", 60, out, 2));
-  TEST_ASSERT_EQUAL(1, parseEfaDepartures(d, "SB54>R", 60, out, 2));
+  TEST_ASSERT_EQUAL(2, parseEfaDepartures(d, "SB54", out, 2));
+  TEST_ASSERT_EQUAL(1, parseEfaDepartures(d, "SB54>R", out, 2));
   TEST_ASSERT_EQUAL_STRING("Eitorf", out[0].dest);
 }
 void test_lines() {  // adds to the departures' lines; "S1" is the "S 1" already there
