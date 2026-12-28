@@ -113,6 +113,7 @@ static const char* download(WiFiClientSecure& tls, HTTPClient& http, const Manif
       continue;  // not the rest of the same file
     }
     WiFiClient* s = http.getStreamPtr();
+    if (!s) continue;  // dropped right after the headers
     uint32_t lastData = millis();
     while (done < len && millis() - lastData < 15000) {
       int avail = s->available();
