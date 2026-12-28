@@ -1,22 +1,64 @@
-# Busanzeige: die Mini-Bushaltestelle für zu Hause
+<div align="center">
 
-Eine kleine Abfahrtstafel für den Schreibtisch oder den Flur. Sie zeigt live, wann an deiner Haltestelle die nächsten Busse und Bahnen fahren, mit Verspätungen und Ausfällen.
+# 🚏 Busanzeige
 
-![Simulator: links die Mini-Haltestelle mit Abfahrten von Hamburg Altona, rechts die Einstellungen im Handy-Browser](docs/img/simulator.png)
+**Die Mini-Bushaltestelle für den Schreibtisch.**<br>
+Live-Abfahrten deiner Haltestelle, mit Verspätungen und Ausfällen.
 
-**Fertig gebaut mit Gehäuse gibt es sie im Etsy-Shop:** [Mini-Bushaltestelle – digitale ÖPNV-Anzeige](https://www.etsy.com/de/listing/4626160226/mini-bushaltestelle-digitale-opnv)
+[![Auf Etsy ansehen](https://img.shields.io/badge/Auf%20Etsy%20ansehen-F1641E?style=for-the-badge&logo=etsy&logoColor=white)](https://www.etsy.com/de/listing/4626160226/mini-bushaltestelle-digitale-opnv) [![Neueste Version](https://img.shields.io/github/v/release/FelixGaebler/busanzeige?style=for-the-badge&label=Firmware&color=a0302c)](https://github.com/FelixGaebler/busanzeige/releases/latest) [![Lizenz GPLv3](https://img.shields.io/github/license/FelixGaebler/busanzeige?style=for-the-badge&label=Lizenz&color=1d1e20)](LICENSE)
 
-Dieses Repository enthält die komplette Firmware. Sie läuft auf dem ESP32-2432S028R („Cheap Yellow Display“, 2,8" Touch-Bildschirm).
+<img src="docs/img/simulator.png" alt="Links die Mini-Haltestelle mit Abfahrten von Hamburg Altona, rechts die Einstellungen im Handy-Browser" width="900">
 
-## Was sie kann
+<sub>Aufnahme aus dem Simulator: echte Abfahrten, echte Firmware</sub>
 
-- Live-Abfahrten mit Echtzeit: Minuten bis zur Abfahrt, Verspätung in Rot, Ausfälle
-- Mehrere Haltestellen, frei wählbare Linien, je Linie auch nur eine Richtung
-- Lange Ortsnamen kürzen, z. B. „Hamburg Airport“ zu „Airport“
-- Einrichtung über den Browser im Handy, ohne App und ohne Konto
-- Updates kommen automatisch über das Internet
+</div>
 
-## Unterstützte Verkehrsverbünde
+<br>
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+### ⏱️ Live statt Fahrplan
+Minuten bis zur Abfahrt, Verspätung in Rot, Ausfälle direkt sichtbar.
+
+</td>
+<td width="33%" valign="top">
+
+### 📱 Einrichtung im Browser
+Haltestelle suchen, Linien antippen, fertig. Ohne App, ohne Konto.
+
+</td>
+<td width="33%" valign="top">
+
+### 🔄 Immer aktuell
+Neue Funktionen und Verkehrsverbünde kommen automatisch über das Internet.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🚌 Deine Linien
+Mehrere Haltestellen, frei wählbare Linien, je Linie auch nur eine Richtung.
+
+</td>
+<td valign="top">
+
+### ✂️ Kurze Ziele
+Lange Ortsnamen kürzen: aus „Hamburg Airport“ wird „Airport“.
+
+</td>
+<td valign="top">
+
+### 🔧 Offen
+Die komplette Firmware liegt hier. Sie läuft auf dem ESP32-2432S028R mit 2,8"-Touch-Bildschirm.
+
+</td>
+</tr>
+</table>
+
+## 🗺️ Unterstützte Verkehrsverbünde
 
 | Region | Anbieter in der Einrichtung |
 |---|---|
@@ -28,28 +70,31 @@ Dieses Repository enthält die komplette Firmware. Sie läuft auf dem ESP32-2432
 | Thüringen | EVAG Erfurt, JNV Jena |
 | Baden-Württemberg | KVV Karlsruhe |
 
-Deine Region fehlt? Schreib uns über Etsy. Viele Verbünde lassen sich mit einer Zeile ergänzen.
+> [!TIP]
+> Deine Region fehlt? Schreib uns über [Etsy](https://www.etsy.com/de/listing/4626160226/mini-bushaltestelle-digitale-opnv). Viele Verbünde lassen sich mit einer Zeile ergänzen.
 
-## Einrichtung
+## 🛠️ Einrichtung in vier Schritten
 
-1. Einschalten. Es erscheint die WLAN-Liste. Netzwerk antippen, Passwort eintippen, OK.
-2. Einmal auf den Bildschirm tippen: Die IP-Adresse wird 5 Sekunden lang angezeigt.
-3. Die Adresse `http://<ip>/` im Browser öffnen (Handy oder PC im selben WLAN).
-4. Verkehrsanbieter wählen, Haltestelle suchen, Linien antippen und speichern.
+1. **WLAN wählen:** Einschalten, Netzwerk antippen, Passwort eintippen, OK.
+2. **Adresse ablesen:** Einmal auf den Bildschirm tippen. Die IP-Adresse wird 5 Sekunden lang angezeigt.
+3. **Seite öffnen:** `http://<ip>/` im Browser aufrufen, am Handy oder PC im selben WLAN.
+4. **Haltestelle einstellen:** Verkehrsanbieter wählen, Haltestelle suchen, Linien antippen, speichern.
 
 Über die Info-Ansicht (Bildschirm antippen) geht es zurück zur WLAN-Einrichtung. Dort lässt sich auch die Helligkeit einstellen.
 
-## Was die Anzeige bedeutet
+## 👀 Was die Anzeige bedeutet
 
-- **Große Zahl:** Minuten bis zur Abfahrt, Verspätung schon eingerechnet.
-- **Rotes „+N“:** Die Fahrt ist N Minuten später als geplant.
-- **Graue Minuten:** Für diese Fahrt gibt es keine Echtzeit, angezeigt wird die Fahrplanzeit.
-- **„fällt aus“:** Die Fahrt fällt aus.
-- **„offline“ oder „veraltet“ oben:** Das WLAN ist weg oder der letzte Abruf ist fehlgeschlagen.
+| Anzeige | Bedeutung |
+|---|---|
+| **Große Zahl** | Minuten bis zur Abfahrt, Verspätung schon eingerechnet |
+| Rotes **+N** | Die Fahrt ist N Minuten später als geplant |
+| Graue Minuten | Keine Echtzeit für diese Fahrt, angezeigt wird die Fahrplanzeit |
+| „fällt aus“ | Die Fahrt fällt aus |
+| „offline“ / „veraltet“ oben | Das WLAN ist weg oder der letzte Abruf ist fehlgeschlagen |
 
 ---
 
-## Für Entwickler
+## 💻 Für Entwickler
 
 Gebaut mit [PlatformIO](https://platformio.org/) (Arduino-Framework). Bibliotheken: TFT_eSPI, U8g2_for_TFT_eSPI, XPT2046_Touchscreen, ArduinoJson.
 
@@ -77,14 +122,18 @@ Dann <http://localhost:8032/sim> öffnen. Das Foto oben stammt daraus. Links ist
 - Der simulierte Bildschirm verhält sich wie die aktuellen Platinen: Ohne „Farben umkehren“ erscheint ein Negativ.
 - Nicht simuliert: Updates (melden immer „aktuell“), Touch-Kalibrierung, echtes WLAN, Speicherverbrauch und Geschwindigkeit des ESP32. Vor einem Release also kurz auf einer Platine prüfen.
 
-### Neuen Anbieter hinzufügen
+<details>
+<summary><b>Neuen Anbieter hinzufügen</b></summary>
 
 Eine Zeile in [lib/busdata/providers.cpp](lib/busdata/providers.cpp), dann ein Release veröffentlichen. Die Geräte holen es sich selbst.
 
 - **EFA** (z. B. VRR, VVO, KVV): nur die Adresse des EFA-Servers.
 - **HAFAS** (z. B. NAH.SH, VBB): zusätzlich die Zugangsdaten (ver, client, aid). Die Werte stehen z. B. in den Profilen von [hafas-client](https://github.com/public-transport/hafas-client). Einige davon sind inoffizielle App-Schlüssel. Funktioniert ein Anbieter nicht mehr, die Werte mit dem aktuellen Profil vergleichen.
 
-### Updates
+</details>
+
+<details>
+<summary><b>Updates</b></summary>
 
 - Das Gerät prüft täglich zwischen 3 und 4 Uhr `releases/latest/download/manifest.json` dieses Repos, außerdem auf Knopfdruck („Nach Updates suchen“ unten in der Weboberfläche).
 - Die Firmware wird per HTTPS mit Zertifikatsprüfung geladen (Mozilla-Root-Zertifikate in [data/cert/](data/cert/)) und per MD5 geprüft. Bricht die Verbindung ab, setzt das Gerät den Download fort. Ein fehlgeschlagener Download ändert nichts.
@@ -96,12 +145,17 @@ Eine Zeile in [lib/busdata/providers.cpp](lib/busdata/providers.cpp), dann ein R
 
 **Zertifikate erneuern** (alle paar Jahre): `https://curl.se/ca/cacert.pem` laden, `~/.platformio/penv/bin/python tools/gen_crt_bundle.py -i cacert.pem` ausführen und die erzeugte `x509_crt_bundle` als `data/cert/x509_crt_bundle.bin` einchecken.
 
-### Hardware-Varianten
+</details>
+
+<details>
+<summary><b>Hardware-Varianten</b></summary>
 
 - **Anzeige wie ein Negativ** (CYD-Variante mit zwei USB-Buchsen): unter `http://<ip>/dev` „Farben umkehren“ einschalten. Das wird pro Gerät gespeichert und korrigiert auch die blassen Farben dieser Variante. Beim Flashen per USB ist es bereits eingeschaltet.
 - **Bild gespiegelt:** in `platformio.ini` `-DILI9341_2_DRIVER` durch `-DST7789_DRIVER` ersetzen.
 - **Touch versetzt:** `RAW_*`-Werte in [src/touch.cpp](src/touch.cpp) anpassen. Der Serial-Monitor zeigt bei jedem Tippen die Rohwerte.
 
-## Lizenz
+</details>
+
+## 📄 Lizenz
 
 [GNU General Public License v3](LICENSE). Du darfst die Firmware nutzen, verändern und weitergeben. Wer sie weitergibt oder Geräte damit verkauft, muss den vollständigen Quellcode unter derselben Lizenz mitliefern.
