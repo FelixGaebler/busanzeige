@@ -101,3 +101,7 @@ Eine Zeile in [lib/busdata/providers.cpp](lib/busdata/providers.cpp), dann ein R
 - **Anzeige wie ein Negativ** (CYD-Variante mit zwei USB-Buchsen): unter `http://<ip>/dev` „Farben umkehren“ einschalten. Das wird pro Gerät gespeichert und korrigiert auch die blassen Farben dieser Variante. Beim Flashen per USB ist es bereits eingeschaltet.
 - **Bild gespiegelt:** in `platformio.ini` `-DILI9341_2_DRIVER` durch `-DST7789_DRIVER` ersetzen.
 - **Touch versetzt:** `RAW_*`-Werte in [src/touch.cpp](src/touch.cpp) anpassen. Der Serial-Monitor zeigt bei jedem Tippen die Rohwerte.
+
+## Lizenz
+
+[GNU General Public License v3](LICENSE). Du darfst die Firmware nutzen, verändern und weitergeben. Wer sie weitergibt oder Geräte damit verkauft, muss den vollständigen Quellcode unter derselben Lizenz mitliefern.
