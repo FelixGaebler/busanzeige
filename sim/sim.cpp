@@ -1,16 +1,34 @@
-// Runs the real firmware on the Mac: http://localhost:8032/sim shows the display (click = touch) and the settings page.
+// Runs the real firmware on the Mac or PC: http://localhost:8032/sim shows the display (click = touch) and the settings page.
 // Replaced here: display/touch hardware, WLAN, NVS, OTA. Everything else is the code from src/.
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
 #include <Preferences.h>
 #include <WebServer.h>
 #include <WiFi.h>
+#ifdef _WIN32
+#include <winsock2.h>
+#include <windows.h>
+#include <winhttp.h>
+#include <process.h>
+#undef min
+#undef max
+#undef IDLE
+#undef NO_DATA
+#define execv _execv
+static int sockRead(int s, char* b, int n) { return recv(s, b, n, 0); }
+static int sockWrite(int s, const char* b, int n) { return send(s, b, n, 0); }
+static void sockClose(int s) { closesocket(s); }
+#else
 #include <arpa/inet.h>
 #include <curl/curl.h>
 #include <fcntl.h>
 #include <signal.h>
 #include <sys/socket.h>
 #include <unistd.h>
+static int sockRead(int s, char* b, int n) { return int(read(s, b, n)); }
+static int sockWrite(int s, const char* b, int n) { return int(write(s, b, n)); }
+static void sockClose(int s) { close(s); }
+#endif
 #include <atomic>
 #include <chrono>
 #include <deque>
@@ -41,7 +59,11 @@ uint32_t millis() {
   return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
 }
 void delay(uint32_t ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); }
+#ifdef _WIN32
+void configTzTime(const char*, const char*) {}  // the PC knows its time zone
+#else
 void configTzTime(const char* tz, const char*) { setenv("TZ", tz, 1), tzset(); }
+#endif
 void ledcWrite(int, int duty) { backlight = duty; }
 void SimEsp::restart() {
   Serial.println("--- Neustart ---");
@@ -66,7 +88,9 @@ bool touchGet(int& x, int& y) {
 }
 
 // --- NVS ---
-static const char* NVS_FILE = ".pio/sim-nvs.json";
+// SIM_PORT=8033 starts another one next to it, with settings of its own
+static const std::string PORT = getenv("SIM_PORT") ? getenv("SIM_PORT") : "8032";
+static const std::string NVS_FILE = PORT == "8032" ? ".pio/sim-nvs.json" : ".pio/sim-nvs-" + PORT + ".json";
 static JsonDocument& nvs() {
   static JsonDocument d;
   static bool loaded = false;
@@ -100,6 +124,35 @@ bool otaLoop(bool) { return false; }
 const char* otaStateName(OtaState s) { return s == OtaState::UP_TO_DATE ? "up_to_date" : "idle"; }
 
 // --- outgoing HTTP ---
+#ifdef _WIN32
+int HTTPClient::request(const char* post) {
+  if (!online) return -1;
+  const std::wstring w(url.begin(), url.end()), h(header.begin(), header.end());
+  wchar_t host[256], path[2048];
+  URL_COMPONENTS u{};
+  u.dwStructSize = sizeof u;
+  u.lpszHostName = host, u.dwHostNameLength = 256, u.lpszUrlPath = path, u.dwUrlPathLength = 2048;
+  if (!WinHttpCrackUrl(w.c_str(), 0, 0, &u)) return -1;
+  static HINTERNET session = WinHttpOpen(L"busanzeige-sim", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, nullptr, nullptr, 0);
+  HINTERNET c = WinHttpConnect(session, host, u.nPort, 0);
+  HINTERNET r = WinHttpOpenRequest(c, post ? L"POST" : L"GET", path, nullptr, nullptr, nullptr, u.nScheme == INTERNET_SCHEME_HTTPS ? WINHTTP_FLAG_SECURE : 0);
+  WinHttpSetTimeouts(r, connectMs, connectMs, timeoutMs, timeoutMs);
+  const DWORD n = post ? DWORD(strlen(post)) : 0;
+  std::string out;
+  DWORD code = 0;
+  if (WinHttpSendRequest(r, h.empty() ? nullptr : h.c_str(), DWORD(-1), const_cast<char*>(post), n, n, 0) && WinHttpReceiveResponse(r, nullptr)) {
+    DWORD len = sizeof code, got = 0;
+    WinHttpQueryHeaders(r, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, nullptr, &code, &len, nullptr);
+    char buf[16384];
+    while (WinHttpReadData(r, buf, sizeof buf, &got) && got) out.append(buf, got);
+  } else {
+    Serial.printf("winhttp: %lu\n", GetLastError());
+  }
+  WinHttpCloseHandle(r), WinHttpCloseHandle(c);
+  body = std::istringstream(out);
+  return code ? int(code) : -1;
+}
+#else
 int HTTPClient::request(const char* post) {
   if (!online) return -1;
   std::string out;
@@ -124,17 +177,18 @@ int HTTPClient::request(const char* post) {
   body = std::istringstream(out);
   return code;
 }
+#endif
 
 // --- incoming HTTP ---
 static void reply(int fd, int code, const char* type, const std::string& body, const std::string& extra = "") {
   std::string out = "HTTP/1.1 " + std::to_string(code) + " -\r\nContent-Type: " + type + "\r\nContent-Length: " +
                     std::to_string(body.size()) + "\r\nCache-Control: no-store\r\nConnection: close\r\n" + extra + "\r\n" + body;
   for (size_t n = 0; n < out.size();) {
-    ssize_t k = write(fd, out.data() + n, out.size() - n);
+    int k = sockWrite(fd, out.data() + n, int(out.size() - n));
     if (k <= 0) break;
     n += k;
   }
-  close(fd);
+  sockClose(fd);
 }
 
 static std::string urlDecode(const std::string& s) {
@@ -147,13 +201,17 @@ static std::string urlDecode(const std::string& s) {
 }
 
 static bool readRequest(SimRequest& r) {
-  timeval tv{5, 0};  // browsers open spare connections that never send anything
-  setsockopt(r.fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof tv);
+#ifdef _WIN32
+  DWORD tv = 5000;  // browsers open spare connections that never send anything
+#else
+  timeval tv{5, 0};
+#endif
+  setsockopt(r.fd, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&tv), sizeof tv);
   std::string in;
   char buf[4096];
   size_t end = std::string::npos, len = 0;
   while (end == std::string::npos || in.size() < end + 4 + len) {
-    ssize_t n = read(r.fd, buf, sizeof buf);
+    int n = sockRead(r.fd, buf, sizeof buf);
     if (n <= 0 || in.size() > 100000) return false;
     in.append(buf, n);
     if (end != std::string::npos || (end = in.find("\r\n\r\n")) == std::string::npos) continue;
@@ -183,7 +241,7 @@ static bool readRequest(SimRequest& r) {
 static void handleConnection(int fd) {
   SimRequest r;
   r.fd = fd;
-  if (!readRequest(r)) return void(close(fd));
+  if (!readRequest(r)) return void(sockClose(fd));
   auto num = [&](const char* k, int hi) { return constrain(atoi(r.args[k].c_str()), 0, hi); };
   if (r.path == "/sim") return reply(fd, 200, "text/html; charset=utf-8", SIM_PAGE);
   if (r.path == "/sim/fb") {
@@ -216,23 +274,31 @@ void WebServer::send(int code, const char* type, const String& body) { reply(req
 
 int main(int, char** argv) {
   args = argv;
+#ifdef _WIN32
+  WSADATA wsa;
+  WSAStartup(MAKEWORD(2, 2), &wsa);
+  SetConsoleOutputCP(CP_UTF8);
+  int s = int(socket(AF_INET, SOCK_STREAM, 0));
+  SetHandleInformation(reinterpret_cast<HANDLE>(SOCKET(s)), HANDLE_FLAG_INHERIT, 0);  // frees the port when ESP.restart() starts anew
+#else
   signal(SIGPIPE, SIG_IGN);  // browser closed the tab mid-response
   curl_global_init(CURL_GLOBAL_DEFAULT);
   int s = socket(AF_INET, SOCK_STREAM, 0), yes = 1;
   setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof yes);
   fcntl(s, F_SETFD, FD_CLOEXEC);  // frees the port when ESP.restart() re-executes the program
+#endif
   sockaddr_in a{};
   a.sin_family = AF_INET;
-  a.sin_port = htons(8032);
-  a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);  // only this Mac
-  if (bind(s, reinterpret_cast<sockaddr*>(&a), sizeof a) || listen(s, 16)) return perror("Port 8032"), 1;
+  a.sin_port = htons(atoi(PORT.c_str()));
+  a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);  // only this computer
+  if (bind(s, reinterpret_cast<sockaddr*>(&a), sizeof a) || listen(s, 16)) return perror(("Port " + PORT).c_str()), 1;
   std::thread([s] {
     for (;;) {
-      int fd = accept(s, nullptr, nullptr);
+      int fd = int(accept(s, nullptr, nullptr));
       if (fd >= 0) std::thread(handleConnection, fd).detach();
     }
   }).detach();
-  Serial.println("Simulator: http://localhost:8032/sim  (beenden: Strg+C)");
+  Serial.printf("Simulator: http://localhost:%s/sim  (beenden: Strg+C)\n", PORT.c_str());
   setup();
   for (;;) loop(), delay(5);
 }

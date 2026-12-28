@@ -9,6 +9,9 @@
 #include <cstring>
 #include <ctime>
 #include <string>
+#ifdef _WIN32
+inline struct tm* localtime_r(const time_t* t, struct tm* out) { return localtime_s(out, t) ? nullptr : out; }
+#endif
 
 #define PROGMEM
 using std::max;
