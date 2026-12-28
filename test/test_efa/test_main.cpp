@@ -94,6 +94,20 @@ void test_missing_number() {
   Departure out[2];
   TEST_ASSERT_EQUAL(0, parseEfaDepartures(doc, "", 60, out, 2));
 }
+void test_schwebebahn() {  // no "number" at all, neither in the departures nor in the line list
+  loadDeps(R"({"stopEvents":[{"departureTimePlanned":"2026-12-03T14:00:00Z","transportation":
+    {"id":"wsw:77060: :H:j26","name":"Schwebebahn 60","disassembledName":"60","destination":{"name":"Wuppertal Oberbarmen Bf"}}}]})");
+  Departure out[2];
+  TEST_ASSERT_EQUAL(1, parseEfaDepartures(doc, "60>H", 60, out, 2));
+  TEST_ASSERT_EQUAL_STRING("60", out[0].line);
+  JsonDocument f, d;
+  efaLineFilter(f);
+  TEST_ASSERT_FALSE(deserializeJson(d, R"({"lines":[{"id":"wsw:77060: :H:j26","name":"Schwebebahn 60","disassembledName":"60","destination":{"name":"Oberbarmen"}}]})",
+                                    DeserializationOption::Filter(f)));
+  LineInfo lines[2];
+  TEST_ASSERT_EQUAL(1, parseEfaLines(d, lines, 0, 2));
+  TEST_ASSERT_EQUAL_STRING("60", lines[0].name);
+}
 void test_empty() {
   Departure out[2];
   loadDeps(R"({"stopEvents":[]})");
@@ -149,6 +163,7 @@ int main() {
   RUN_TEST(test_no_estimated);
   RUN_TEST(test_cancelled);
   RUN_TEST(test_missing_number);
+  RUN_TEST(test_schwebebahn);
   RUN_TEST(test_empty);
   RUN_TEST(test_direction);
   RUN_TEST(test_lines);

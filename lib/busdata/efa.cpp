@@ -22,8 +22,15 @@ void efaDepartureFilter(JsonDocument& f) {
   e["isCancelled"] = true;
   e["realtimeStatus"] = true;
   e["transportation"]["number"] = true;
+  e["transportation"]["disassembledName"] = true;
   e["transportation"]["id"] = true;
   e["transportation"]["destination"]["name"] = true;
+}
+
+// Wuppertal's suspended railway has no "number", only the 60 behind it
+static const char* efaNumber(JsonVariant line) {
+  const char* number = line["number"] | "";
+  return *number ? number : line["disassembledName"] | "";
 }
 
 // "vrs:08576: :H:696" -> 'H'
@@ -45,7 +52,7 @@ int parseEfaDepartures(JsonDocument& doc, const char* csv, long off, Departure* 
   int n = 0;
   for (JsonObject e : events.as<JsonArray>()) {
     if (n >= max) break;
-    const char* number = e["transportation"]["number"] | "";
+    const char* number = efaNumber(e["transportation"]);
     long plan = isoUtcMinutes(e["departureTimePlanned"] | "");
     if (!*number || plan < 0) continue;
     long real = isoUtcMinutes(e["departureTimeEstimated"] | "");
@@ -67,6 +74,7 @@ void efaLineFilter(JsonDocument& f) {
   f.clear();
   JsonObject l = f["lines"].add<JsonObject>();
   l["number"] = true;
+  l["disassembledName"] = true;
   l["id"] = true;
   l["destination"]["name"] = true;
 }
@@ -74,7 +82,7 @@ void efaLineFilter(JsonDocument& f) {
 int parseEfaLines(JsonDocument& doc, LineInfo* out, int n, int max) {
   for (JsonObject l : doc["lines"].as<JsonArray>()) {
     char line[LINE_LEN];
-    copyStr(line, l["number"] | "", sizeof line);  // cut like the departures, so they still match
+    copyStr(line, efaNumber(l), sizeof line);  // cut like the departures, so they still match
     n = addLine(out, n, max, line, efaDir(l["id"] | ""), l["destination"]["name"] | "");
   }
   sortLines(out, n);
