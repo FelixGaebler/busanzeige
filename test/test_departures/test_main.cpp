@@ -192,6 +192,34 @@ void test_merge_keepsPerStop() {
   TEST_ASSERT_EQUAL(2, mergeDepartures(lists, counts, 2, out, 2));
 }
 
+static Departure dep(const char* line, char dir, int stop, long min) {
+  Departure d{};
+  strcpy(d.line, line), strcpy(d.dest, dir == 'H' ? "Nord" : "Sued");
+  d.dir = dir, d.stop = stop, d.planMin = min, d.realMin = -1;
+  return d;
+}
+void test_pickShown() {
+  // stop 0: line 5 every 2 min each way; stop 1: line 292 rarely
+  Departure all[] = {dep("5", 'H', 0, 9), dep("5", 'H', 0, 10), dep("5", 'R', 0, 11), dep("5", 'H', 0, 12),
+                     dep("5", 'R', 0, 13), dep("5", 'H', 0, 14), dep("5", 'R', 0, 15), dep("292", 'H', 1, 16),
+                     dep("5", 'H', 1, 17), dep("5", 'H', 1, 18), dep("5", 'H', 1, 19)};
+  Departure out[5];
+  int n = pickShown(all, 11, 10, false, -1, out, 5);  // old behaviour: line 5 fills everything
+  TEST_ASSERT_EQUAL(5, n);
+  TEST_ASSERT_EQUAL(10, out[0].planMin);  // 9 has left
+  TEST_ASSERT_EQUAL(14, out[4].planMin);
+  n = pickShown(all, 11, 10, true, -1, out, 5);  // 2x 5>H, 2x 5>R at stop 0, then 292 and 5 at stop 1
+  TEST_ASSERT_EQUAL(5, n);
+  long want[] = {10, 11, 12, 13, 16};
+  for (int i = 0; i < 5; i++) TEST_ASSERT_EQUAL(want[i], out[i].planMin);
+  n = pickShown(all, 11, 10, true, 1, out, 5);  // rotation: only stop 1, same line counts per stop
+  TEST_ASSERT_EQUAL(3, n);
+  TEST_ASSERT_EQUAL_STRING("292", out[0].line);
+  TEST_ASSERT_EQUAL(18, out[2].planMin);
+  Departure noDir[] = {dep("7", 0, 0, 1), dep("7", 0, 0, 2), dep("7", 0, 0, 3)};
+  strcpy(noDir[2].dest, "Anderswo");  // unknown direction: the destination tells them apart
+  TEST_ASSERT_EQUAL(3, pickShown(noDir, 3, 0, true, -1, out, 5));
+}
 void test_parse_vbb() {  // BVG lines via VBB HAFAS: names without "Bus " prefix
   loadFixture("test/fixtures/stationboard_vbb_alexanderplatz.json");
   Departure out[10];
@@ -226,6 +254,7 @@ int main() {
   UNITY_BEGIN();
   RUN_TEST(test_parse_longLineName);
   RUN_TEST(test_merge_keepsPerStop);
+  RUN_TEST(test_pickShown);
   RUN_TEST(test_localMinutes_epoch);
   RUN_TEST(test_localMinutes_leap);
   RUN_TEST(test_hafas_plain);

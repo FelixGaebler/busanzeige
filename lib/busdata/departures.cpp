@@ -175,6 +175,20 @@ int mergeDepartures(const Departure* const* lists, const int* counts, int nLists
   return n;
 }
 
+int pickShown(const Departure* d, int n, long now, bool lineCap, int stop, Departure* out, int max) {
+  int k = 0;
+  for (int i = 0; i < n && k < max; i++) {
+    const Departure& x = d[i];
+    if (effectiveMin(x) < now || (stop >= 0 && x.stop != stop)) continue;
+    int same = 0;  // direction is dir when known, else the destination
+    for (int j = 0; j < k; j++)
+      same += out[j].stop == x.stop && !strcmp(out[j].line, x.line) && (x.dir ? out[j].dir == x.dir : !strcmp(out[j].dest, x.dest));
+    if (lineCap && same >= 2) continue;
+    out[k++] = x;
+  }
+  return k;
+}
+
 static bool wordByte(unsigned char c) { return isalnum(c) || c >= 0x80; }  // UTF-8 letters like ü count as word
 
 void hideWords(char* s, const char* csv) {

@@ -10,7 +10,7 @@
 #include "web.h"
 #include "wifisetup.h"
 
-constexpr uint32_t REFRESH_MS = 30000, INFO_MS = 5000, CONNECT_MS = 15000;
+constexpr uint32_t REFRESH_MS = 30000, INFO_MS = 5000, CONNECT_MS = 15000, ROTATE_MS = 10000;
 constexpr int PER_STOP = 20, SHOWN = 5;
 
 enum class State { WIFI_SETUP, BOARD, INFO };
@@ -27,6 +27,7 @@ static int allCount = 0;
 static bool everFetched = false, lastFetchOk = false;
 static uint32_t lastFetch = 0, infoStart = 0, offlineSince = 0, lastReconnect = 0;
 static long drawnMinute = -1;
+static uint32_t drawnSlot = 0;  // rotation slot (millis / ROTATE_MS) on screen
 static bool ntpStarted = false;
 static int brightness = BRIGHT_LEVELS;
 
@@ -72,7 +73,7 @@ static void fetch() {
       allOk = false;  // keep that stop's previous departures
       continue;
     }
-    for (int k = 0; k < got; k++) hideWords(buf[k].dest, settings.hide);
+    for (int k = 0; k < got; k++) hideWords(buf[k].dest, settings.hide), buf[k].stop = i;
     memcpy(perStop[i], buf, sizeof(Departure) * got);
     perStopCount[i] = got;
     perStopOk[i] = true;
@@ -106,15 +107,26 @@ static void showBoard() {
   }
   char hhmm[6];
   long now = nowMinutes(hhmm);
+  // rotation: stops with a ticked line take turns, ROTATE_MS each
+  int only = -1, active[MAX_STOPS], nActive = 0;
+  char title[48] = "Abfahrten";
+  for (int i = 0; i < settings.count; i++)
+    if (*settings.stops[i].lines) active[nActive++] = i;
+  drawnSlot = millis() / ROTATE_MS;
+  if (settings.rotate && nActive) {
+    only = active[drawnSlot % nActive];
+    char name[48];
+    strlcpy(name, settings.stops[only].name, sizeof name);
+    hideWords(name, settings.hide);  // "Hamburg Siemersplatz" -> "Siemersplatz" like the destinations
+    if (*name) strlcpy(title, name, sizeof title);
+  }
   Departure shown[SHOWN];
-  int n = 0;
-  for (int i = 0; i < allCount && n < SHOWN; i++)
-    if (effectiveMin(all[i]) >= now) shown[n++] = all[i];
+  int n = pickShown(all, allCount, now, settings.lineCap, only, shown, SHOWN);
   BoardStatus st = WiFi.status() != WL_CONNECTED ? BoardStatus::OFFLINE
                    : !everFetched                ? BoardStatus::NO_DATA
                    : !lastFetchOk                ? BoardStatus::STALE
                                                  : BoardStatus::OK;
-  drawBoard(shown, everFetched ? n : 0, now, hhmm, st);
+  drawBoard(shown, everFetched ? n : 0, now, hhmm, st, title);
   drawnMinute = now;
 }
 
@@ -196,7 +208,7 @@ void loop() {
   if (millis() > 90000) otaMarkHealthy();
   if (otaLoop(clockReady()) && state == State::BOARD) showBoard();  // repaint over a failed update screen
   if (state == State::BOARD) {
-    if (clockReady() && nowMinutes(nullptr) != drawnMinute) showBoard();
+    if (clockReady() && (nowMinutes(nullptr) != drawnMinute || (settings.rotate && millis() / ROTATE_MS != drawnSlot))) showBoard();
     if (touchGet(x, y)) {
       drawInfo(WiFi.localIP().toString().c_str(), WiFi.SSID().c_str(), brightness);
       infoStart = millis();

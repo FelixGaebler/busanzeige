@@ -165,6 +165,18 @@ void test_night() {
   TEST_ASSERT_EQUAL(22 * 60, r.nightFrom);  // invalid times fall back
   TEST_ASSERT_EQUAL(6 * 60, r.nightTo);
 }
+void test_displayOptions() {
+  Settings r{};
+  TEST_ASSERT_TRUE(settingsFromJson(R"({"stops":[]})", r));  // old saved settings: cap on, no rotation
+  TEST_ASSERT_TRUE(r.lineCap);
+  TEST_ASSERT_FALSE(r.rotate);
+  TEST_ASSERT_TRUE(settingsFromJson(R"({"stops":[],"lineCap":false,"rotate":true})", r));
+  TEST_ASSERT_FALSE(r.lineCap);
+  TEST_ASSERT_TRUE(r.rotate);
+  char buf[512];
+  settingsToJson(r, buf, sizeof buf);
+  TEST_ASSERT_NOT_NULL(strstr(buf, "\"lineCap\":false,\"rotate\":true"));
+}
 void test_inNight() {
   TEST_ASSERT_TRUE(inNight(22 * 60, 6 * 60, 23 * 60));  // across midnight
   TEST_ASSERT_TRUE(inNight(22 * 60, 6 * 60, 0));
@@ -195,6 +207,7 @@ int main() {
   RUN_TEST(test_hide);
   RUN_TEST(test_invert);
   RUN_TEST(test_night);
+  RUN_TEST(test_displayOptions);
   RUN_TEST(test_inNight);
   return UNITY_END();
 }

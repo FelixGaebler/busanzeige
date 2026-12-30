@@ -97,15 +97,22 @@ static void drawRow(int i, const Departure* d, long nowMin, int xDest) {
   u8f.begin(tft);
 }
 
-void drawBoard(const Departure* d, int n, long nowMin, const char* clock, BoardStatus st) {
+void drawBoard(const Departure* d, int n, long nowMin, const char* clock, BoardStatus st, const char* title) {
   tft.fillRect(0, 0, 320, HEAD_H, C_RED);
-  textAt(tft, 10, 26, F_TITLE, C_WHITE, "Abfahrten");
-  textAt(tft, 310, 25, F_BOLD, C_WHITE, clock, true);
+  u8f.setFont(F_BOLD);
+  int right = 310 - u8f.getUTF8Width(clock);  // the title must end left of this
   if (st == BoardStatus::OFFLINE || st == BoardStatus::STALE) {
-    u8f.setFont(F_BOLD);
-    int w = u8f.getUTF8Width(clock);
-    textAt(tft, 310 - w - 8, 24, F_SMALL, C_WHITE, st == BoardStatus::OFFLINE ? "offline" : "veraltet", true);
+    const char* label = st == BoardStatus::OFFLINE ? "offline" : "veraltet";
+    textAt(tft, right - 8, 24, F_SMALL, C_WHITE, label, true);
+    u8f.setFont(F_SMALL);
+    right -= 8 + u8f.getUTF8Width(label);
   }
+  char t[48];
+  strlcpy(t, title, sizeof t);
+  u8f.setFont(F_TITLE);
+  fitText(t, right - 10 - 10);  // a long stop name gets cut, never runs into the clock
+  textAt(tft, 10, 26, F_TITLE, C_WHITE, t);
+  textAt(tft, 310, 25, F_BOLD, C_WHITE, clock, true);
   int xDest = X_DEST;  // moves right when a visible line name needs more room
   u8f.setFont(F_BOLD);
   for (int i = 0; i < ROWS && i < n; i++)

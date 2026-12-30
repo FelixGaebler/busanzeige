@@ -22,6 +22,7 @@ class WebServer {
   void on(const char* path, HTTPMethod m, Handler h) { routes[{path, m}] = h; }
   void onNotFound(Handler h) { notFound = h; }
   void collectHeaders(const char**, int) {}
+  void sendHeader(const char*, const char*) {}  // reply() always sends no-store
   void begin();
   void handleClient();
   bool hasArg(const char* k) { return req.args.count(k); }

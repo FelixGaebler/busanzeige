@@ -37,6 +37,7 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 .update button:disabled{opacity:.5;cursor:default}
 .toggle{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer}
 .toggle input{width:22px;height:22px;accent-color:var(--red)}
+.note+.toggle{margin-top:16px}
 .times{display:flex;gap:12px;margin-top:12px}
 .times label{flex:1;display:grid;gap:4px;color:var(--muted);font-size:.9rem}
 .times input{font:inherit;color:var(--ink);padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
@@ -60,6 +61,11 @@ select:focus-visible,input:focus-visible,button:focus-visible{outline:3px solid 
 <h2>Ziele kürzen</h2>
 <input type="text" id="hide" placeholder="z. B. Bochum, Chemnitz" autocomplete="off" aria-label="Wörter, die aus den Zielen entfernt werden">
 <p class="note">Diese Wörter werden aus den Zielen auf der Anzeige entfernt, mehrere mit Komma trennen. Aus „Bochum Blankensteiner Str.“ wird so „Blankensteiner Str.“.</p>
+<h2>Anzeige</h2>
+<label class="toggle"><input type="checkbox" id="lineCap" checked> Jede Linie höchstens zweimal</label>
+<p class="note">Fährt eine Linie sehr oft, zeigt die Anzeige von ihr nur die nächsten zwei Abfahrten je Richtung und Haltestelle. So bleibt Platz für die anderen Linien.</p>
+<label class="toggle"><input type="checkbox" id="rotate"> Haltestellen abwechselnd zeigen</label>
+<p class="note">Statt alle Haltestellen gemischt zeigt die Anzeige jede Haltestelle 10 Sekunden lang für sich, mit ihrem Namen oben statt „Abfahrten“. Wörter aus „Ziele kürzen“ fallen auch dort weg, aus „Hamburg Siemersplatz“ wird mit „Hamburg“ also „Siemersplatz“.</p>
 <h2>Nachtmodus</h2>
 <label class="toggle"><input type="checkbox" id="night"> Nachts dunkler</label>
 <div class="times"><label>Von<input type="time" id="nFrom" value="22:00"></label><label>Bis<input type="time" id="nTo" value="06:00"></label></div>
@@ -126,16 +132,18 @@ const nightUi=()=>{$('nFrom').disabled=$('nTo').disabled=!$('night').checked};
 $('night').onchange=nightUi;
 $('save').onclick=async()=>{
   $('save').disabled=true;setStatus('');
-  try{const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider,stops,hide:$('hide').value.split(',').map(w=>w.trim()).filter(Boolean),invert,night:{on:$('night').checked,from:$('nFrom').value,to:$('nTo').value}})});
+  try{const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider,stops,hide:$('hide').value.split(',').map(w=>w.trim()).filter(Boolean),invert,night:{on:$('night').checked,from:$('nFrom').value,to:$('nTo').value},lineCap:$('lineCap').checked,rotate:$('rotate').checked})});
     if(!r.ok)throw 0;setStatus('Gespeichert. Die Anzeige aktualisiert sich gleich.')}
   catch(e){setStatus('Speichern fehlgeschlagen. Ist die Busanzeige noch im WLAN?',true)}
   $('save').disabled=false;
 };
 
 const UPD={idle:'',checking:'Suche nach Updates …',up_to_date:'Aktuell',available:'Neue Version verfügbar',installing:'Update wird installiert …',failed:'Fehler'};
-let polling=null;
+let polling=null,shownVer='';
 async function updStatus(){
   try{const r=await fetch('/api/update');const u=await r.json();
+    if(shownVer&&u.version!==shownVer)return location.reload();  // new firmware: page and provider list are stale
+    shownVer=u.version;
     let t='Version '+u.version+(UPD[u.state]?' · '+UPD[u.state]:'');
     if(u.state==='failed'&&u.error)t+=': '+u.error;
     if(u.state==='up_to_date'&&u.latest)t='Version '+u.version+' · Aktuell';
@@ -163,6 +171,7 @@ $('provider').addEventListener('change',e=>{
 (async()=>{
   try{const r=await fetch('/api/providers');(await r.json()).forEach(p=>$('provider').append(el('option',{value:p.id,textContent:p.name})))}catch(e){}
   try{const r=await fetch('/api/settings');const c=await r.json();stops=c.stops||[];provider=c.provider||'';$('hide').value=(c.hide||[]).join(', ');invert=!!c.invert;
+    $('lineCap').checked=c.lineCap!==false;$('rotate').checked=!!c.rotate;
     if(c.night){$('night').checked=c.night.on;$('nFrom').value=c.night.from;$('nTo').value=c.night.to}}catch(e){}
   nightUi();
   if(provider)$('provider').value=provider;else provider=$('provider').value;

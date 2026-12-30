@@ -16,11 +16,13 @@ struct Settings {
   bool invert;    // some CYD panels show a negative without display inversion
   bool night;     // dim to the lowest level between nightFrom and nightTo
   int nightFrom = 22 * 60, nightTo = 6 * 60;  // minutes after midnight; from > to spans midnight
+  bool lineCap = true;  // a line shows at most twice per stop and direction
+  bool rotate;          // one stop at a time, its name as title, instead of all merged
 };
 
 bool inNight(int from, int to, int minuteOfDay);  // from == to: never
 
 // JSON: {"provider":"kvg-kiel","stops":[{"lid":"...","name":"...","lines":["81","62"]}],"hide":["Kiel"],"invert":false,
-//        "night":{"on":true,"from":"22:00","to":"06:00"}}
+//        "night":{"on":true,"from":"22:00","to":"06:00"},"lineCap":true,"rotate":false}
 size_t settingsToJson(const Settings& s, char* buf, size_t len);
 bool settingsFromJson(const char* json, Settings& out);  // false on broken JSON; out untouched then

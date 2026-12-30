@@ -11,7 +11,11 @@ static Settings* live;
 static volatile bool* refresh;
 static volatile bool* changed;
 
+// Browsers kept the old page after an update and so missed new providers.
+static void noStore() { server.sendHeader("Cache-Control", "no-store"); }
+
 static void sendJson(int code, JsonDocument& doc) {
+  noStore();
   String out;
   serializeJson(doc, out);
   server.send(code, "application/json", out);
@@ -20,6 +24,7 @@ static void sendJson(int code, JsonDocument& doc) {
 static void handleGetSettings() {
   static char buf[SETTINGS_JSON_LEN];
   settingsToJson(*live, buf, sizeof buf);
+  noStore();
   server.send(200, "application/json", buf);
 }
 
@@ -108,7 +113,7 @@ void webBegin(Settings& s, volatile bool& refreshNow, volatile bool& settingsCha
   live = &s;
   changed = &settingsChanged;
   refresh = &refreshNow;
-  server.on("/", HTTP_GET, [] { server.send_P(200, "text/html; charset=utf-8", WEB_PAGE); });
+  server.on("/", HTTP_GET, [] { noStore(), server.send_P(200, "text/html; charset=utf-8", WEB_PAGE); });
   server.on("/api/settings", HTTP_GET, handleGetSettings);
   server.on("/api/settings", HTTP_POST, handlePostSettings);
   server.on("/api/providers", HTTP_GET, handleProviders);
@@ -116,7 +121,7 @@ void webBegin(Settings& s, volatile bool& refreshNow, volatile bool& settingsCha
   server.on("/api/update", HTTP_POST, handleUpdatePost);
   server.on("/api/search", HTTP_GET, handleSearch);
   server.on("/api/lines", HTTP_GET, handleLines);
-  server.on("/dev", HTTP_GET, [] { server.send_P(200, "text/html; charset=utf-8", DEV_PAGE); });
+  server.on("/dev", HTTP_GET, [] { noStore(), server.send_P(200, "text/html; charset=utf-8", DEV_PAGE); });
   server.on("/api/wifi/forget", HTTP_POST, handleWifiForget);
   server.onNotFound([] { server.send(404, "text/plain", "Nicht gefunden"); });
   static const char* headers[] = {"Content-Type"};
