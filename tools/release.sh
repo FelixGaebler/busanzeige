@@ -11,6 +11,8 @@ cd "$(dirname "$0")/.."
 git fetch -q origin main --tags
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || { echo "main ist nicht auf dem Stand von GitHub (pushen/pullen)"; exit 1; }
 git rev-parse "v$V" >/dev/null 2>&1 && { echo "Tag v$V existiert schon"; exit 1; }
+# the release notes and the subscriber mail come from this entry
+grep -qE "^## ${V//./\\.} \([0-9]{2}\.[0-9]{2}\.[0-9]{4}\)" CHANGELOG.md || { echo "CHANGELOG.md braucht einen Eintrag \"## $V (TT.MM.JJJJ)\""; exit 1; }
 
 git tag "v$V"
 git push origin "v$V"

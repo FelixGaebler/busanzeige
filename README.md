@@ -5,7 +5,7 @@
 **Die Mini-Bushaltestelle für den Schreibtisch.**<br>
 Live-Abfahrten deiner Haltestelle, mit Verspätungen und Ausfällen.
 
-[![Auf Etsy ansehen](https://img.shields.io/badge/Auf%20Etsy%20ansehen-F1641E?style=for-the-badge&logo=etsy&logoColor=white)](https://www.etsy.com/de/listing/4626160226/mini-bushaltestelle-digitale-opnv) [![Neueste Version](https://img.shields.io/github/v/release/FelixGaebler/busanzeige?style=for-the-badge&label=Firmware&color=a0302c)](https://github.com/FelixGaebler/busanzeige/releases/latest) [![Lizenz GPLv3](https://img.shields.io/github/license/FelixGaebler/busanzeige?style=for-the-badge&label=Lizenz&color=1d1e20)](LICENSE)
+[![Website mit Live-Simulator](https://img.shields.io/badge/Live%20ausprobieren-busanzeige.gaebler.dev-b7c7cb?style=for-the-badge)](https://busanzeige.gaebler.dev) [![Auf Etsy ansehen](https://img.shields.io/badge/Auf%20Etsy%20ansehen-F1641E?style=for-the-badge&logo=etsy&logoColor=white)](https://www.etsy.com/de/listing/4626160226/mini-bushaltestelle-digitale-opnv) [![Neueste Version](https://img.shields.io/github/v/release/FelixGaebler/busanzeige?style=for-the-badge&label=Firmware&color=a0302c)](https://github.com/FelixGaebler/busanzeige/releases/latest) [![Lizenz GPLv3](https://img.shields.io/github/license/FelixGaebler/busanzeige?style=for-the-badge&label=Lizenz&color=1d1e20)](LICENSE)
 
 <img src="docs/img/simulator.png" alt="Links die Mini-Haltestelle mit Abfahrten von Hamburg Altona, rechts die Einstellungen im Handy-Browser" width="900">
 
@@ -40,7 +40,7 @@ Neue Funktionen und Verkehrsverbünde kommen automatisch über das Internet.
 <td valign="top">
 
 ### 🚌 Deine Linien
-Mehrere Haltestellen, frei wählbare Linien, je Linie auch nur eine Richtung. Lange Ortsnamen lassen sich kürzen: aus „Hamburg Airport“ wird „Airport“.
+Mehrere Haltestellen, frei wählbare Linien, je Linie auch nur eine Richtung. Lange Ortsnamen lassen sich kürzen: aus „Hamburg Airport“ wird „Airport“. Auf Wunsch wechseln sich die Haltestellen ab, und eine Linie, die sehr oft fährt, erscheint höchstens zweimal.
 
 </td>
 <td valign="top">

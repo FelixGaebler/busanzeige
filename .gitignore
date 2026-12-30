@@ -10,3 +10,8 @@
 *.stl
 3d/
 .DS_Store
+
+# website
+website/.wrangler/
+website/.dev.vars
+website/node_modules/

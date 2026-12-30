@@ -48,4 +48,16 @@ jobs:
           MD5=$(md5sum firmware.bin | cut -d' ' -f1)
           echo "{\"version\":\"$V\",\"url\":\"https://github.com/$GITHUB_REPOSITORY/releases/download/v$V/firmware.bin\",\"md5\":\"$MD5\"}" > manifest.json
           cat manifest.json
-          gh release create "v$V" firmware.bin manifest.json --title "$V" --notes "Firmware $V (gebaut aus $GITHUB_SHA)"
+          # bullet points of "## $V" in CHANGELOG.md, continuation lines joined
+          awk -v v="$V" '/^## /{on=($2==v);next} on' CHANGELOG.md | awk '/^[-*] /{if(s)print s;s=substr($0,3);next} /^ +[^ ]/{sub(/^ +/," ");s=s $0;next} END{if(s)print s}' > items.txt
+          [ -s items.txt ] || { echo "Kein Eintrag für $V in CHANGELOG.md"; exit 1; }
+          sed 's/^/- /' items.txt > notes.md
+          gh release create "v$V" firmware.bin manifest.json --title "$V" --notes-file notes.md
+
+      - name: Notify subscribers
+        env:
+          NOTIFY_TOKEN: ${{ secrets.BUSANZEIGE_NOTIFY_TOKEN }}
+        run: |
+          [ -n "$NOTIFY_TOKEN" ] || { echo "Kein BUSANZEIGE_NOTIFY_TOKEN, keine Mail"; exit 0; }
+          jq -Rn --arg v "$V" '{version:$v, items:[inputs]}' < items.txt |
+            curl -fsS -X POST https://busanzeige.gaebler.dev/api/notify -H "Authorization: Bearer $NOTIFY_TOKEN" -H "Content-Type: application/json" --data-binary @-
