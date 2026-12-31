@@ -30,8 +30,10 @@
 /* desktop: the scale follows the window height, so headline, stop, phone and a strip of the shelf share the first screen;
    --over is what sits above the scene plus a strip of wood, 156.8 mm the scene down to the shelf, 400 px the room the lede needs.
    The joint runs through the gap between the claim and the scene. */
-@media (min-width:1200px){:root{--gap:clamp(30px,4.5vh,52px);--over:250px;--joint:calc(118px + var(--col)/20);
-  --mm:clamp(3.7px,min(calc((100vh - var(--over))/156.8),calc((var(--col) - 440px)/199.6)),4.3px)}}
+/* desktop: claim and lede on top, below them stop and phone side by side across a wider stage. The scale follows the
+   width only, so the display grows with the window and the hero may be taller than the first screen. */
+@media (min-width:1200px){:root{--gap:clamp(34px,4.5vh,56px);--joint:calc(118px + var(--col)/20);
+  --stage:min(1480px,100vw - 64px);--mm:clamp(4px,calc((var(--stage) - 80px)/235.6),5.4px)}}
 /* short windows: air goes first, the shelf may drop below the first screen */
 
 *,*::before,*::after{box-sizing:border-box}
@@ -89,8 +91,10 @@ h1{font-size:min(4.4rem,calc(var(--col)/9.8));color:var(--black)}  /* each sente
   .intro{display:contents}
   .intro h1{grid-area:1/2;margin-top:clamp(18px,3.5vh,40px);font-size:calc(var(--col)/19.6)}
   .intro h1 span{display:inline}
-  .pitch{grid-area:2/2;z-index:2;align-self:start;width:calc(100% - 199.6*var(--mm) - 48px);margin:calc(var(--gap) + .6*var(--mm)) 0 0 calc(128*var(--mm))}
-  .shelf{grid-area:3/1/auto/-1}
+  .pitch{grid-area:2/2;display:flex;align-items:flex-end;justify-content:space-between;gap:24px 56px;margin-top:22px}
+  .pitch .lede{max-width:40em}
+  .pitch .cta{flex:none;margin-top:0}
+  .shelf{grid-area:4/1/auto/-1}
 }
 
 /* the scene. Stop: bezel 86 x 60 mm, window 57.8 x 45.8 mm; phone 71.6 x 147.6 mm. Light comes from the upper left. */
@@ -143,13 +147,13 @@ h1{font-size:min(4.4rem,calc(var(--col)/9.8));color:var(--black)}  /* each sente
 }
 
 @media (min-width:1200px){
-  .scene{grid-area:2/2;width:auto;margin-inline:0;display:flex;align-items:flex-end;justify-content:space-between}
+  .scene{grid-area:3/1/auto/-1;justify-self:center;width:var(--stage);margin-inline:0;padding-inline:calc(4*var(--mm));display:flex;align-items:flex-end;justify-content:space-between}
   .stop{flex:none}
-  .live{top:calc(63.4*var(--mm));width:auto;max-width:calc(89*var(--mm))}  /* stays left of the lede */
+  .live{top:calc(63.4*var(--mm));left:calc(33.6*var(--mm));width:auto;max-width:calc(89*var(--mm))}
   .phone{position:relative;left:auto;top:auto;flex:none;width:calc(71.6*var(--mm));height:calc(147.6*var(--mm));border-radius:calc(12.2*var(--mm));
     border:calc(.83*var(--mm)) solid #5d6064;padding:calc(2.5*var(--mm));color:#1c1f22;scroll-margin-top:calc(60*var(--mm));  /* "ausprobieren" lands at the top of the page, the phone is in view there */
     box-shadow:calc(1.2*var(--mm)) calc(1.4*var(--mm)) calc(2*var(--mm)) rgba(var(--shade),.34)}
-  .scene::after{content:"";position:absolute;z-index:-1;right:calc(-1*var(--mm));bottom:calc(-2.4*var(--mm));width:calc(73.6*var(--mm));height:calc(4*var(--mm));border-radius:50%;background:#6f4a1f;opacity:.62;filter:blur(calc(1.1*var(--mm)))}
+  .scene::after{content:"";position:absolute;z-index:-1;right:calc(3*var(--mm));bottom:calc(-2.4*var(--mm));width:calc(73.6*var(--mm));height:calc(4*var(--mm));border-radius:50%;background:#6f4a1f;opacity:.62;filter:blur(calc(1.1*var(--mm)))}
   .phone::before,.phone::after{content:"";position:absolute;width:calc(.66*var(--mm));border-radius:2px;background:#4b4e52}
   .phone::before{left:calc(-1.5*var(--mm));top:calc(34.7*var(--mm));height:calc(10.9*var(--mm));box-shadow:0 calc(13.9*var(--mm)) #4b4e52}
   .phone::after{right:calc(-1.5*var(--mm));top:calc(41.3*var(--mm));height:calc(17.2*var(--mm))}
