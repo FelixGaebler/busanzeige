@@ -222,11 +222,8 @@ h1{font-size:min(4.4rem,calc(var(--col)/9.8));color:var(--black)}  /* each sente
 .course h2{margin-bottom:18px}
 .course p{max-width:38em}
 .course p+p{margin-top:.7em}
-@container (min-width:620px){
-  .course{display:grid;grid-template-columns:minmax(0,10.5rem) minmax(0,1fr);gap:24px}
-  .course+.course{padding-top:20px}
-  .course h2{margin:0}
-}
+/* heading on top, the content uses the full width of the notice */
+@container (min-width:620px){.course+.course{padding-top:22px}}
 
 .route{list-style:none;margin:0;padding:0;counter-reset:s}
 .route li{counter-increment:s;position:relative;padding:3px 0 22px 54px}
@@ -236,6 +233,12 @@ h1{font-size:min(4.4rem,calc(var(--col)/9.8));color:var(--black)}  /* each sente
 .route li::after{content:"";position:absolute;left:16px;top:30px;bottom:-6px;width:4px;background:var(--red)}
 .route li:last-child::after{display:none}
 .route p{margin-top:3px}
+/* wide notice: the three steps run side by side like stops on a line */
+@container (min-width:640px){
+  .route{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+  .route li{padding:52px 0 0}
+  .route li::after{left:36px;right:-28px;top:16px;bottom:auto;width:auto;height:4px}
+}
 
 /* the display, as printed in the notice: every row with what it means beside it. Rows are set in the
    firmware's 19 px, so the grey and the red sample count as large text on their row colour. */
@@ -332,6 +335,7 @@ h1{font-size:min(4.4rem,calc(var(--col)/9.8));color:var(--black)}  /* each sente
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 /* footer heart: beats once when the footer is hovered */
-.heart{display:inline-block;color:var(--red);font-size:1.15em;line-height:1;transform-origin:50% 60%}
+.heart{display:inline-block;width:1.15em;height:1.05em;vertical-align:-.17em;margin:0 .08em;color:var(--red);transform-origin:50% 55%}
+.heart svg{display:block;width:100%;height:100%;fill:currentColor}
 @media (prefers-reduced-motion:no-preference){footer:hover .heart{animation:beat .9s ease-in-out}}
 @keyframes beat{0%,100%{transform:scale(1)}25%{transform:scale(1.3)}45%{transform:scale(.95)}65%{transform:scale(1.15)}}
