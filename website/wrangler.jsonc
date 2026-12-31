@@ -1,0 +1,23 @@
+// Webseite der Busanzeige: Startseite mit Live-Simulator, Neuigkeiten-Abo, Impressum, Datenschutz.
+// Deploy: cd website && npx wrangler deploy. Secrets: RESEND_API_KEY, NOTIFY_TOKEN (auch als GitHub-Secret BUSANZEIGE_NOTIFY_TOKEN).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "busanzeige",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "public",
+    "binding": "ASSETS",
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*", "/", "/neuigkeiten"]
+  },
+  "d1_databases": [{ "binding": "DB", "database_name": "busanzeige", "database_id": "57125d97-46e3-481a-8e29-483db5bff34b" }],
+  // per visitor IP: live departures and stop search, and the newsletter form
+  "ratelimits": [
+    { "name": "LIVE", "namespace_id": "4101", "simple": { "limit": 60, "period": 60 } },
+    { "name": "SUBSCRIBE", "namespace_id": "4102", "simple": { "limit": 5, "period": 60 } }
+  ],
+  "observability": { "enabled": true },
+  "routes": [{ "pattern": "busanzeige.gaebler.dev", "custom_domain": true }]
+}

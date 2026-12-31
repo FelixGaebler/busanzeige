@@ -1,0 +1,11 @@
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+  Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+
+# File names are not hashed, so one day instead of immutable. The pages load site.css and app.js with ?v=N:
+# raise N in every page when one of the two changes, or returning visitors keep the old file for a day.
+/assets/*
+  Cache-Control: public, max-age=86400

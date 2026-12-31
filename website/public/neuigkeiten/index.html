@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neuigkeiten – Busanzeige</title>
+<meta name="description" content="Was sich an der Software der Busanzeige geändert hat, Version für Version.">
+<link rel="canonical" href="https://busanzeige.gaebler.dev/neuigkeiten">
+<meta name="theme-color" content="#b7c7cb">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/D-DINCondensed-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/D-DIN.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=2">
+<script src="/assets/app.js?v=2" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<header class="top">
+  <a class="brand" href="/"><img src="/assets/favicon.svg" alt="" width="36" height="36"><span>Busanzeige</span></a>
+  <nav aria-label="Hauptnavigation"><a href="/neuigkeiten" aria-current="page">Neuigkeiten</a><a class="etsy-link" href="https://www.etsy.com/de/listing/4626160226/mini-bushaltestelle-digitale-opnv">Bei Etsy kaufen</a></nav>
+</header>
+<main id="main">
+<div class="wrap page two">
+  <article class="sheet" aria-labelledby="h-news">
+    <h1 id="h-news">Neuigkeiten</h1>
+    <p>Was sich an der Software der Busanzeige geändert hat, Version für Version. Deine Anzeige holt sich jedes Update nachts von selbst.</p>
+    <h2 class="vh">Alle Versionen</h2>
+    <ol class="changes" id="changes"><li class="muted">Gerade nicht erreichbar. Alle Versionen stehen auch auf <a href="https://github.com/FelixGaebler/busanzeige/blob/main/CHANGELOG.md">GitHub</a>.</li></ol>
+  </article>
+  <aside class="sheet side" aria-labelledby="h-sub">
+    <form class="coupon" id="subscribe" novalidate>
+      <h2 id="h-sub">Keine Neuigkeit verpassen</h2>
+      <p>Bei jeder neuen Version eine kurze Mail, was dazugekommen ist. Kein Spam, jederzeit abbestellbar.</p>
+      <label for="email">Deine E-Mail-Adresse</label>
+      <input id="email" name="email" type="email" autocomplete="email" required placeholder="du@beispiel.de" aria-describedby="sub-msg">
+      <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+      <button class="button" type="submit">Neuigkeiten abonnieren</button>
+      <p class="form-msg" id="sub-msg" role="status"></p>
+      <p class="tiny">Du bekommst erst eine Mail zum Bestätigen. Mehr dazu im <a href="/privacy">Datenschutz</a>.</p>
+    </form>
+  </aside>
+</div>
+</main>
+<footer class="desk">
+  <p>Mit Liebe gedruckt in Kiel · <a href="/imprint">Impressum</a> · <a href="/privacy">Datenschutz</a></p>
+</footer>
+</body>
+</html>
