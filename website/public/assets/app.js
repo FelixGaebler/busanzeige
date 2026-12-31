@@ -16,7 +16,7 @@ const C = { red: "#a0302c", row1: "#f3eee3", row2: "#e6dfd0", head: "#d9d1bf", t
 const FACE = '"Busanzeige LCD", Helvetica, Arial, sans-serif';
 const F = { title: "bold 24px " + FACE, bold: "bold 19px " + FACE, reg: "19px " + FACE, small: "13px " + FACE };
 const HEAD_H = 35, COLS_Y = 35, COLS_H = 22, ROW_Y = 57, ROW_H = 36, ROWS = 5, X_LINE = 8, X_DEST = 56, X_MIN_R = 312, LINE_MAX_W = 80;
-const DEFAULT = { provider: "kvg-kiel", lid: "A=1@O=Kiel Dreiecksplatz@X=10131760@Y=54330030@U=100@L=9049014@p=1795480193@", name: "Kiel Dreiecksplatz" };
+const DEFAULT = { provider: "hvv", lid: "A=1@O=Hamburg Hbf@X=10006936@Y=53552517@U=100@L=9000015@p=1798661021@", name: "Hamburg Hbf" };
 const SETUP_URL = "http://192.168.178.42/";  // example address, the same one the phone in the scene shows
 
 let stop = DEFAULT, departures = [], fetchedAt = 0, error = "", loading = true;
